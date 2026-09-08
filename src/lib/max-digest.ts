@@ -12,9 +12,9 @@ function digestLegend(sales: number) {
   return "🔥🦁 Саванна гремела от движения — вчера команда показала настоящую силу прайда! 💛";
 }
 
-export async function sendDailySavannaDigest(now = new Date()) {
+export async function sendDailySavannaDigest(now = new Date(), options: { force?: boolean } = {}) {
   const { shouldSend, dayStart, dayEnd, reportDateKey } = getDailyDigestWindow(now);
-  if (!shouldSend) return { processed: 0, reason: "outside_digest_window" as const };
+  if (!shouldSend && !options.force) return { processed: 0, reason: "outside_digest_window" as const };
   const seasons = await query(
     `SELECT s.id, s.name, s.room_id, r.name AS room_name
      FROM seasons s JOIN rooms r ON r.id = s.room_id
