@@ -3,6 +3,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameBoard, leadingPlayerId, tokenTransform } from "@/components/game-board";
+import { boardCoordinates } from "@/lib/board";
 import type { GameState } from "@/lib/types";
 
 const players: GameState["players"] = [
@@ -47,6 +48,14 @@ afterEach(() => {
 });
 
 describe("game board hydration", () => {
+  it("anchors the villain portrait at the midpoint between cells 34 and 35", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<GameBoard players={players} viewerId="viewer" />);
+    const marker = container.querySelector<HTMLElement>(".villain-board-marker");
+    expect(Number.parseFloat(marker?.style.left || "")).toBeCloseTo((boardCoordinates[33].x + boardCoordinates[34].x) / 2);
+    expect(Number.parseFloat(marker?.style.top || "")).toBeCloseTo((boardCoordinates[33].y + boardCoordinates[34].y) / 2);
+  });
+
   it("shows exactly one crown above the furthest player, regardless of cosmetic tier", () => {
     const competitors = players.map((player, index) => ({
       ...player,

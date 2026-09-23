@@ -60,6 +60,10 @@ export function GameBoard({
 }) {
   const path = boardCoordinates.map((point) => `${point.x * 17.92},${point.y * 10.24}`).join(" ");
   const leaderId = leadingPlayerId(players, viewerId, animatedViewerPosition);
+  const villainGate = {
+    x: (boardCoordinates[33].x + boardCoordinates[34].x) / 2,
+    y: (boardCoordinates[33].y + boardCoordinates[34].y) / 2,
+  };
   return (
     <div className="board-frame">
       {/* Generated specifically for this game; logical cells stay in a precise SVG layer above it. */}
@@ -100,7 +104,10 @@ export function GameBoard({
         ))}
       </svg>
       <div className="board-tokens" aria-label="Позиции игроков">
-        <div className="villain-board-marker"><VillainPortrait defeated={villainDefeated}/><small>{villainDefeated ? "Побеждена" : "Малефисента"}</small></div>
+        <div className="villain-board-marker" style={{ left: `${villainGate.x}%`, top: `${villainGate.y}%` }}>
+          <VillainPortrait defeated={villainDefeated} />
+          <small>{villainDefeated ? "Побеждена" : "Малефисента"}</small>
+        </div>
         {tokensWithOffsets(players).map(({ player, dx, dy }) => {
           const shownPosition = player.membershipId === viewerId && animatedViewerPosition != null
             ? animatedViewerPosition
