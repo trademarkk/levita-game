@@ -126,7 +126,7 @@ export type BoardCellUpdate = {
 };
 
 export async function updateBoardCell(viewer: Viewer, input: BoardCellUpdate) {
-  if (input.cellNumber < 1 || input.cellNumber > 59) throw new HttpError(400, "Можно настраивать клетки с 1 по 59.");
+  if (input.cellNumber < 1 || input.cellNumber > 69) throw new HttpError(400, "Можно настраивать клетки с 1 по 69.");
   if (input.type === "trap" && (!input.title?.trim() || !input.description?.trim())) {
     throw new HttpError(400, "Для клетки-задания укажите название и описание.");
   }
@@ -211,7 +211,7 @@ export async function updateBoardCell(viewer: Viewer, input: BoardCellUpdate) {
 }
 
 export async function resetBoardCell(viewer: Viewer, cellNumber: number) {
-  if (cellNumber < 1 || cellNumber > 59) throw new HttpError(400, "Можно настраивать клетки с 1 по 59.");
+  if (cellNumber < 1 || cellNumber > 69) throw new HttpError(400, "Можно настраивать клетки с 1 по 69.");
   const now = new Date().toISOString();
   await writeTransaction(async (tx) => {
     const current = await tx.execute({
@@ -300,7 +300,21 @@ export async function updateSeasonEnd(viewer: Viewer, endsAt: Date) {
   return { ok: true };
 }
 
-export async function createNextSeason(viewer: Viewer, name: string, endsAt: Date, finalPrize = "10 000 ₽") {
+export async function updateSeasonSettings(viewer: Viewer, startsAt: Date, endsAt: Date, giftBudget: number) {
+  if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt || endsAt.getTime() <= Date.now()) throw new HttpError(400,"Проверьте даты: окончание должно быть позже начала и текущего времени.");
+  return writeTransaction(async tx => {
+    const result=await tx.execute({sql:"SELECT id,starts_at FROM seasons WHERE room_id=? AND status='active'",args:[viewer.roomId]});
+    const season=result.rows[0]; if(!season)throw new HttpError(409,"Нет активного сезона.");
+    const credits=await tx.execute({sql:"SELECT id FROM roll_credits WHERE season_id=? LIMIT 1",args:[String(season.id)]});
+    if(credits.rows.length && startsAt.toISOString()!==String(season.starts_at))throw new HttpError(409,"После начисления бросков дату начала менять нельзя: от неё зависят достижения.");
+    await tx.execute({sql:"UPDATE seasons SET starts_at=?,ends_at=?,gift_budget=? WHERE id=?",args:[startsAt.toISOString(),endsAt.toISOString(),giftBudget,String(season.id)]});
+    return {ok:true};
+  });
+}
+
+export async function createNextSeason(viewer: Viewer, name: string, endsAt: Date, finalPrize = "10 000 ₽", startsAt = new Date(), giftBudget = 10000) {
+  if (!Number.isFinite(startsAt.getTime()) || endsAt <= startsAt) throw new HttpError(400, "Окончание должно быть позже начала.");
+  if (!Number.isSafeInteger(giftBudget) || giftBudget < 0 || giftBudget > 100000000) throw new HttpError(400, "Проверьте бюджет.");
   if (endsAt.getTime() <= Date.now()) throw new HttpError(400, "Дата окончания должна быть в будущем.");
   const prize = finalPrize.trim();
   if (!prize) throw new HttpError(400, "Укажите финальный приз.");
@@ -319,9 +333,9 @@ export async function createNextSeason(viewer: Viewer, name: string, endsAt: Dat
     });
     await tx.execute({
       sql: `INSERT INTO seasons
-        (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at)
-        VALUES (?, ?, ?, ?, ?, 'active', ?, 10000, ?)`,
-      args: [seasonId, viewer.roomId, name, now, endsAt.toISOString(), prize, now],
+        (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at, edition)
+        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'storybook')`,
+      args: [seasonId, viewer.roomId, name, startsAt.toISOString(), endsAt.toISOString(), prize, giftBudget, now],
     });
     const players = await tx.execute({
       sql: "SELECT id FROM memberships WHERE room_id = ? AND is_active = 1 AND role != 'observer'",
@@ -343,14 +357,14 @@ export async function createNextSeason(viewer: Viewer, name: string, endsAt: Dat
         seasonId,
         viewer.membershipId,
         "Новый сезон начался",
-        `${name}: вся стая снова выходит на старт.`,
+        `${name}: все герои снова выходят на старт.`,
         now,
       ],
     });
   });
   await sendGameNotification(
     viewer.roomId,
-    `🌅 **Над золотой саванной взошло новое солнце!**\n\n🦁 Сезон «${name}» начался — весь прайд снова на старте.\n👑 Финиш: клетка 60\n💛 Финальный приз: **${prize}**\n\nПусть каждый новый след ведёт к большой победе ✨`,
+    `🌅 **Над волшебным королевством взошло новое солнце!**\n\n✨ Сезон «${name}» начался — все герои снова на старте.\n👑 Финиш: клетка 70\n💛 Финальный приз: **${prize}**\n\nПусть каждый новый след ведёт к большой победе ✨`,
     `season:${seasonId}:start`,
   );
   return { id: seasonId };

@@ -22,6 +22,8 @@ const backupTables = [
   "reward_grants",
   "board_cell_configs",
   "game_events",
+  "player_achievements",
+  "event_reactions",
   "notification_log",
 ] as const;
 

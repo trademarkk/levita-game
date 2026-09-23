@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { AdventureManager } from "@/components/adventure-manager";
 import { AvatarPortrait } from "@/components/avatar-portrait";
 import { BoardCellEditor } from "@/components/board-cell-editor";
 import { LogoutButton } from "@/components/logout-button";
@@ -59,11 +60,16 @@ function toMoscowEndOfDay(date: string) {
   return new Date(`${date}T20:59:59.000Z`).toISOString();
 }
 
+function moscowDate(value: string) {
+  return new Date(Date.parse(value) + 3 * 3600000).toISOString().slice(0,10);
+}
+
 export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; initialState: ManagerState }) {
   const [data, setData] = useState(initialState);
   const [tab, setTab] = useState<ManagerTab>("players");
   const [selected, setSelected] = useState<string[]>([]);
   const [reason, setReason] = useState("Продажа абонемента или подписки");
+  const [awardSource, setAwardSource] = useState<"sale" | "manual">("sale");
   const [pending, setPending] = useState("");
   const [notice, setNotice] = useState("");
   const [invite, setInvite] = useState<{ url: string; pin: string } | null>(null);
@@ -72,7 +78,9 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const [newPlayerName, setNewPlayerName] = useState("");
   const [newPlayerBranch, setNewPlayerBranch] = useState("");
   const [newPlayerAvatar, setNewPlayerAvatar] = useState<string>(avatars[0].key);
-  const [seasonDate, setSeasonDate] = useState(s(data.season, "ends_at").slice(0, 10));
+  const [seasonDate, setSeasonDate] = useState(moscowDate(s(data.season, "ends_at")));
+  const [seasonStart,setSeasonStart]=useState(moscowDate(s(data.season,"starts_at")));
+  const [budgetDraft,setBudgetDraft]=useState(n(data.season,"gift_budget"));
   const [newSeasonName, setNewSeasonName] = useState("Новый сезон");
   const [finalPrize, setFinalPrize] = useState(
     s(data.season, "final_prize") || `${(n(data.season, "final_prize_amount") || 10000).toLocaleString("ru-RU")} ₽`,
@@ -101,7 +109,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const awardedValue = data.rewards
     .filter((reward) => s(reward, "season_id") === s(data.season, "id"))
     .reduce((sum, reward) => sum + n(reward, "value"), 0);
-  const giftBudget = n(data.season, "gift_budget") || 10000;
+  const giftBudget = n(data.season, "gift_budget");
   const seasonActive = s(data.season, "status") === "active";
   const roomPath = `/room/${s(data.room, "slug")}`;
 
@@ -124,7 +132,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   }
 
   async function award() {
-    const result = await post("/api/manager/credit-roll", { membershipIds: selected, reason }, "award");
+    const result = await post("/api/manager/credit-roll", { membershipIds: selected, reason, source: awardSource }, "award");
     if (result) {
       const awarded = result as Array<{
         delivery?: { max?: { status?: string }; telegram?: { status?: string } };
@@ -226,16 +234,16 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   async function saveSeasonDate() {
     const result = await post(
       "/api/manager/season",
-      { action: "update-end", endsAt: toMoscowEndOfDay(seasonDate) },
+      { action: "settings", startsAt: seasonStart === moscowDate(s(data.season, "starts_at")) ? s(data.season, "starts_at") : new Date(`${seasonStart}T00:00:00+03:00`).toISOString(), endsAt: toMoscowEndOfDay(seasonDate), giftBudget: budgetDraft },
       "season-date",
     );
-    if (result) setNotice("Дата окончания сезона обновлена.");
+    if (result) setNotice("Даты и бюджет сезона сохранены.");
   }
 
   async function startSeason() {
     const result = await post(
       "/api/manager/season",
-      { action: "create", name: newSeasonName, endsAt: toMoscowEndOfDay(seasonDate), finalPrize },
+      { action: "create", name: newSeasonName, startsAt: new Date(`${seasonStart}T00:00:00+03:00`).toISOString(), endsAt: toMoscowEndOfDay(seasonDate), giftBudget: budgetDraft, finalPrize },
       "new-season",
     );
     if (result) setNotice("Новый сезон открыт. Все участники начинают с клетки 0.");
@@ -261,7 +269,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
         </div>
       </header>
       <section className="manager-hero">
-        <div><p className="eyebrow">Управление стаей</p><h1>Всё важное — в одном месте</h1></div>
+        <div><p className="eyebrow">Управление героями</p><h1>Всё важное — в одном месте</h1></div>
         <div className="manager-kpis">
           <span><Users /><b>{players.length}</b><small>участников</small></span>
           <span><Dice5 /><b>{data.credits.length}</b><small>бросков ждут</small></span>
@@ -280,9 +288,12 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
 
       {tab === "players" && (
         <div className="manager-grid players-management">
+          <AdventureManager />
           <section className="manager-card award-card">
-            <div className="section-heading"><div><p className="eyebrow">После продажи</p><h2>Начислить бросок</h2></div><Dice5 /></div>
-            <p>Выбери всех, кто участвовал в одной продаже. Каждый получит по одному броску на 72 часа.</p>
+            <div className="section-heading"><div><p className="eyebrow">Решение руководителя</p><h2>Начислить бросок</h2></div><Dice5 /></div>
+            <p>Выбери героев и укажи основание. Каждый получит один обычный бросок на 72 часа. Отдельный учёт тренировок и клиентов не требуется.</p>
+            <label className="field-label" htmlFor="award-source">За что начисляем</label>
+            <select id="award-source" value={awardSource} onChange={e=>{const value=e.target.value as "sale"|"manual";setAwardSource(value);setReason(value==="sale"?"Продажа абонемента или подписки":"Результат тренера");}}><option value="sale">Продажа</option><option value="manual">Другой результат / решение руководителя</option></select>
             <div className="member-select-list">
               {players.map((member) => {
                 const id = s(member, "membership_id");
@@ -425,13 +436,13 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
           </section>
           <section className="manager-card">
             <div className="section-heading"><div><p className="eyebrow">Фонд сезона</p><h2>{awardedValue.toLocaleString("ru-RU")} / {giftBudget.toLocaleString("ru-RU")} ₽</h2></div></div>
-            <div className="budget-bar"><span style={{ width: `${Math.min(100, (awardedValue / giftBudget) * 100)}%` }} /></div>
+            <div className="budget-bar"><span style={{ width: `${giftBudget > 0 ? Math.min(100, (awardedValue / giftBudget) * 100) : awardedValue > 0 ? 100 : 0}%` }} /></div>
             <div className="catalog-list">
               {data.catalog.map((item) => (
                 <div key={s(item, "id")}><span>{s(item, "name")}</span><b>{s(item, "category") === "custom_cell" ? `${n(item, "granted_count")} получено` : `${n(item, "granted_count")} / ${n(item, "quantity")}`}</b></div>
               ))}
             </div>
-            <p className="budget-note">10 000 ₽ — плановый фонд. Награда закреплённой клетки выдаётся каждому остановившемуся на ней игроку, поэтому итог сезона может немного отличаться.</p>
+            <p className="budget-note">{giftBudget.toLocaleString("ru-RU")} ₽ — плановый фонд. Награда закреплённой клетки выдаётся каждому остановившемуся на ней игроку, поэтому итог сезона может немного отличаться.</p>
           </section>
         </div>
       )}
@@ -493,6 +504,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
                   key={avatar.key}
                   type="button"
                   title={avatar.name}
+                  disabled={players.some(player => s(player,"avatar_key") === avatar.key)}
                   aria-label={avatar.name}
                   aria-pressed={newPlayerAvatar === avatar.key}
                   className={newPlayerAvatar === avatar.key ? "selected" : ""}
@@ -517,8 +529,12 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
               </div>
             )}
           </section>
-          <section className="manager-card">
-            <div className="section-heading"><div><p className="eyebrow">Срок гонки</p><h2>{seasonActive ? "Дата окончания" : "Открыть новый сезон"}</h2></div><CalendarDays /></div>
+          <section className="manager-card season-settings-card">
+            <div className="section-heading"><div><p className="eyebrow">Настройки приключения</p><h2>{seasonActive ? "Даты и бюджет сезона" : "Открыть новый сезон"}</h2></div><CalendarDays /></div>
+            <label className="field-label" htmlFor="season-start-date">Первый день сезона</label>
+            <input id="season-start-date" type="date" value={seasonStart} onChange={e=>setSeasonStart(e.target.value)} />
+            <label className="field-label" htmlFor="season-gift-budget">Бюджет наград, ₽</label>
+            <input id="season-gift-budget" type="number" min={0} max={100000000} value={budgetDraft} onChange={e=>setBudgetDraft(Number(e.target.value))} />
             <label className="field-label" htmlFor="season-date">Последний день сезона</label>
             <input id="season-date" type="date" value={seasonDate} onChange={(event) => setSeasonDate(event.target.value)} />
             <label className="field-label" htmlFor="season-prize">Приз за прохождение карты</label>
@@ -532,7 +548,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
             />
             {seasonActive ? (
               <div className="stacked-actions">
-                <button className="primary-button" onClick={saveSeasonDate} disabled={!seasonDate || pending === "season-date"}>Сохранить дату</button>
+                <button className="primary-button" onClick={saveSeasonDate} disabled={!seasonStart || !seasonDate || pending === "season-date"}>Сохранить даты и бюджет</button>
                 <button className="outline-button" onClick={saveFinalPrize} disabled={!finalPrize.trim() || pending === "season-prize"}>Сохранить финальный приз</button>
               </div>
             ) : (
@@ -542,10 +558,10 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
                 <button className="primary-button" onClick={startSeason} disabled={!seasonDate || !newSeasonName || !finalPrize.trim() || pending === "new-season"}>Начать новый сезон</button>
               </>
             )}
-            <p className="budget-note">Если к этой дате никто не достигнет клетки 60, сезон завершится без победителя, а финальный приз «{finalPrize}» не выдаётся.</p>
+            <p className="budget-note">Если к этой дате никто не достигнет клетки 70, сезон завершится без победителя, а финальный приз «{finalPrize}» не выдаётся.</p>
           </section>
           <section className="manager-card notification-settings-card">
-            <div className="section-heading"><div><p className="eyebrow">Связь с прайдом</p><h2>MAX и Telegram</h2></div><Bell /></div>
+            <div className="section-heading"><div><p className="eyebrow">Связь с командой</p><h2>MAX и Telegram</h2></div><Bell /></div>
             <p>Эти реквизиты используются только уведомлениями комнаты «{s(data.room, "name")}». Пустой канал просто пропускается.</p>
             <div className="notification-fields">
               <label><span className="field-label">Токен бота MAX</span><input type={showBotTokens ? "text" : "password"} value={maxBotToken} onChange={(event) => setMaxBotToken(event.target.value)} placeholder="Не настроен" autoComplete="off" /></label>

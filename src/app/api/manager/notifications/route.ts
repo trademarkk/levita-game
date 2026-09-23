@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     }
     const delivery = await sendGameNotification(
       viewer.roomId,
-      `🧪💛 **Связь с прайдом настроена!**\n\nКомната успешно отправляет игровые уведомления. Следующие сообщения будут приходить из реальных событий на карте 🎲✨`,
+      `🧪💛 **Волшебный рассказчик нашёл вашу команду!**\n\nСвязь настроена: сюда будут приходить истории новых ходов, сокровищ и побед героев. Пусть приключение начнётся 🎲✨`,
       `room-settings:test:${randomUUID()}`,
     );
     return Response.json({ ok: true, delivery });

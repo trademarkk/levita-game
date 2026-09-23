@@ -1,24 +1,24 @@
 import type { BoardCell, CellType } from "@/lib/types";
 
-const treasureCells = new Set([4, 14, 20, 26, 32, 38, 46, 51, 57]);
-const surpriseCells = new Set([9, 17, 24, 35, 43, 50, 58]);
-const trapCells = new Set([11, 22, 33, 44, 53]);
+const treasureCells = new Set([4, 13, 22, 31, 43, 52, 61, 67]);
+const surpriseCells = new Set([9, 18, 27, 46, 55, 64]);
+const trapCells = new Set([7, 16, 25, 33, 40, 49, 58, 66]);
 const setbacks = new Map([
-  [8, -1],
-  [19, -2],
-  [29, -1],
-  [41, -2],
-  [52, -1],
+  [19, -1],
+  [44, -2],
+  [62, -2],
 ]);
 const accelerators = new Map<number, Pick<BoardCell, "effect" | "value">>([
   [6, { effect: "move", value: 1 }],
-  [27, { effect: "move", value: 2 }],
-  [47, { effect: "extra_roll", value: 1 }],
+  [28, { effect: "move", value: 2 }],
+  [54, { effect: "move", value: 2 }],
+  [38, { effect: "extra_roll", value: 1 }],
+  [65, { effect: "extra_roll", value: 1 }],
 ]);
 
-export const boardCells: BoardCell[] = Array.from({ length: 60 }, (_, index) => {
+export const boardCells: BoardCell[] = Array.from({ length: 70 }, (_, index) => {
   const number = index + 1;
-  if (number === 60) return { number, type: "finish" };
+  if (number === 70) return { number, type: "finish" };
   if (treasureCells.has(number)) return { number, type: "treasure" };
   if (surpriseCells.has(number)) return { number, type: "surprise" };
   if (trapCells.has(number)) return { number, type: "trap" };
@@ -31,7 +31,7 @@ export const boardCells: BoardCell[] = Array.from({ length: 60 }, (_, index) => 
 });
 
 export function getBoardCell(number: number) {
-  return boardCells[Math.max(1, Math.min(60, number)) - 1];
+  return boardCells[Math.max(1, Math.min(70, number)) - 1];
 }
 
 export const cellMeta: Record<
@@ -54,7 +54,7 @@ export const cellMeta: Record<
     label: "Событие",
     icon: "?",
     color: "#7bc4d6",
-    description: "Скрытая история золотой саванны",
+    description: "Интересный факт",
   },
   setback: {
     label: "Препятствие",
@@ -75,7 +75,7 @@ export const cellMeta: Record<
     description: "Движение вперёд или дополнительный бросок",
   },
   finish: {
-    label: "Вершина",
+    label: "Замок великих",
     icon: "♛",
     color: "#efc85f",
     description: "Финиш сезона",
@@ -84,69 +84,25 @@ export const cellMeta: Record<
 
 type Point = { x: number; y: number };
 
-// Control points follow the bright road in the generated illustration. Coordinates are percentages.
-const waypoints: Point[] = [
-  { x: 8, y: 91 },
-  { x: 35, y: 87 },
-  { x: 86, y: 91 },
-  { x: 91, y: 81 },
-  { x: 65, y: 75 },
-  { x: 18, y: 78 },
-  { x: 11, y: 68 },
-  { x: 39, y: 60 },
-  { x: 84, y: 64 },
-  { x: 90, y: 54 },
-  { x: 65, y: 47 },
-  { x: 22, y: 51 },
-  { x: 15, y: 41 },
-  { x: 41, y: 32 },
-  { x: 79, y: 36 },
-  { x: 87, y: 26 },
-  { x: 61, y: 20 },
-  { x: 30, y: 23 },
-  { x: 25, y: 14 },
-  { x: 55, y: 9 },
-  { x: 87, y: 8 },
-];
-
-function distance(a: Point, b: Point) {
-  return Math.hypot(b.x - a.x, b.y - a.y);
-}
-
-export function generateBoardCoordinates(count = 60): Point[] {
-  const segments = waypoints.slice(0, -1).map((start, index) => {
-    const end = waypoints[index + 1];
-    return { start, end, length: distance(start, end) };
-  });
-  const total = segments.reduce((sum, segment) => sum + segment.length, 0);
-
+// Ten positions per chapter, aligned to the seven terrain bands in the artwork.
+export function generateBoardCoordinates(count = 70): Point[] {
+  if (count !== 70) throw new Error("The seven-chapter layout requires 70 cells");
   return Array.from({ length: count }, (_, index) => {
-    const target = (index / (count - 1)) * total;
-    let covered = 0;
-    for (const segment of segments) {
-      if (covered + segment.length >= target) {
-        const ratio = (target - covered) / segment.length;
-        return {
-          x: segment.start.x + (segment.end.x - segment.start.x) * ratio,
-          y: segment.start.y + (segment.end.y - segment.start.y) * ratio,
-        };
-      }
-      covered += segment.length;
-    }
-    return waypoints[waypoints.length - 1];
+    const chapter = Math.floor(index / 10);
+    const step = index % 10;
+    return { x: 8 + (chapter % 2 === 0 ? step : 9 - step) * (84 / 9), y: 93 - chapter * 13 };
   });
 }
-
 export const boardCoordinates = generateBoardCoordinates();
 
 export const surpriseStories = [
-  "Стая встречает тебя радостным рыком — весь чат получает повод поддержать лидеров.",
-  "Тёплый ветер саванны приносит добрую весть: твой путь замечен командой.",
-  "У водопоя собрались друзья. Расскажи в общем чате о маленькой победе дня.",
-  "Ты находишь золотое перо. Оно не меняет ход, но остаётся в летописи сезона.",
-  "Солнце освещает тропу. Отметь коллегу, чья помощь сегодня была особенно важна.",
-  "Сурикаты устроили праздник на дороге — сделай паузу и отпразднуй свой прогресс.",
-  "Эхо Вершины повторяет твоё имя. Команда видит, кто продолжает движение.",
+  "Луна не светит сама: мы видим солнечный свет, отражённый её поверхностью.",
+  "У осьминога три сердца. Два направляют кровь к жабрам, а третье — к остальному телу.",
+  "Кораллы — животные, а не растения. Рифы создаются колониями крошечных коралловых полипов.",
+  "Снежинки формируются из кристаллов льда. Их шестилучевая симметрия связана со строением кристалла.",
+  "Киты дышат воздухом: чтобы сделать вдох, им нужно подниматься к поверхности воды.",
+  "Пустыня — не обязательно жаркое место. Антарктида тоже пустыня: там выпадает очень мало осадков.",
+  "Радуга появляется, когда солнечный свет преломляется и отражается в каплях воды.",
 ];
 
 export function assertBoardDistribution() {

@@ -13,6 +13,7 @@ async function main() {
   delete process.env.TELEGRAM_CHAT_ID;
 
   const { ensureDatabase, query } = await import("../src/lib/db");
+  const { defaultRoomCells, defaultRoomTasks } = await import("../src/lib/default-room-template");
   const { verifyPin } = await import("../src/lib/crypto");
   const { awardRolls } = await import("../src/lib/game");
   const { getManagerState, updateBoardCell } = await import("../src/lib/manager");
@@ -72,14 +73,8 @@ async function main() {
      FROM rooms r WHERE r.id IN (?, ?) ORDER BY r.id`,
     [first.roomId, second.roomId],
   );
-  assert(templateCounts.rows.every((row) => Number(row.cells) === 54), "every new room receives all 54 configured template cells");
-  assert(templateCounts.rows.every((row) => Number(row.tasks) === 10), "every new room receives all 10 task templates");
-  const reviewCells = await query(
-    `SELECT room_id, cell_number, task_achievement_tag FROM board_cell_configs
-     WHERE room_id IN (?, ?) AND cell_number IN (31,54)`,
-    [first.roomId, second.roomId],
-  );
-  assert(reviewCells.rows.length === 4 && reviewCells.rows.every((row) => String(row.task_achievement_tag) === "review"), "cells 31 and 54 are tagged as client voice in every room");
+  assert(templateCounts.rows.every((row) => Number(row.cells) === defaultRoomCells.length), "every new room receives the complete seventy-cell edition template");
+  assert(templateCounts.rows.every((row) => Number(row.tasks) === defaultRoomTasks.length), "every new room receives all task templates");
 
   await updateBoardCell(viewerA, {
     cellNumber: 31,
@@ -88,11 +83,11 @@ async function main() {
   });
   const [stateA, stateB] = await Promise.all([getManagerState(viewerA), getManagerState(viewerB)]);
   assert(stateA.boardCells[30]?.type === "surprise", "room A sees its board edit");
-  assert(stateB.boardCells[30]?.type === "trap" && stateB.boardCells[30]?.taskAchievementTag === "review", "room B keeps an independent template cell");
+  assert(stateB.boardCells[30]?.type === "treasure" && stateB.boardCells[30]?.rewardValue === 400, "room B keeps an independent template cell");
 
   const [playerA, playerB] = await Promise.all([
-    createRoomPlayer(viewerA, { displayName: "Игрок А", branch: "Команда А", avatarKey: "lioness-sun" }),
-    createRoomPlayer(viewerB, { displayName: "Игрок Б", branch: "Команда Б", avatarKey: "lioness-river" }),
+    createRoomPlayer(viewerA, { displayName: "Игрок А", branch: "Команда А", avatarKey: "elsa" }),
+    createRoomPlayer(viewerB, { displayName: "Игрок Б", branch: "Команда Б", avatarKey: "anna" }),
   ]);
   assert(playerA.roomSlug === first.slug && playerB.roomSlug === second.slug, "created players receive their own room's shared link");
   assert(/^\d{4}$/.test(playerA.pin) && /^\d{4}$/.test(playerB.pin), "players receive generated four-digit PINs");

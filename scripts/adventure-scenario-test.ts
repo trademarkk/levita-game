@@ -1,0 +1,70 @@
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+
+async function main(){
+  mkdirSync("data",{recursive:true});
+  process.env.TURSO_DATABASE_URL=`file:./data/adventure-${randomUUID()}.db`;
+  delete process.env.TURSO_AUTH_TOKEN; delete process.env.OWNER_PIN;
+  delete process.env.MAX_BOT_TOKEN; delete process.env.TELEGRAM_BOT_TOKEN;
+  const {query}=await import("../src/lib/db");
+  const {createRoom,createRoomPlayer}=await import("../src/lib/rooms");
+  const {updateVillain,getAdventureState}=await import("../src/lib/adventure");
+  const {awardRolls,performRoll,cancelRoll,getGameState}=await import("../src/lib/game");
+  const {updateBoardCell}=await import("../src/lib/manager");
+  const endsAt=new Date(Date.now()+86400000*30);
+  const a=await createRoom({roomName:"Тест героев А",ownerName:"Руководитель А",ownerPin:"4567",seasonName:"Тест",endsAt,finalPrize:"Путешествие"});
+  const b=await createRoom({roomName:"Тест героев Б",ownerName:"Руководитель Б",ownerPin:"4567",seasonName:"Тест",endsAt,finalPrize:"Подарок"});
+  const va={roomId:a.roomId,userId:a.userId,membershipId:a.membershipId,displayName:"А",avatarKey:"mickey",branch:null,role:"owner" as const};
+  const vb={...va,roomId:b.roomId,userId:b.userId,membershipId:b.membershipId};
+  const p=await createRoomPlayer(va,{displayName:"Эльза",avatarKey:"elsa"});
+  await assert.rejects(()=>createRoomPlayer(va,{displayName:"Дубликат",avatarKey:"elsa"}));
+  await createRoomPlayer(vb,{displayName:"Другая Эльза",avatarKey:"elsa"});
+  const state=await getAdventureState(va);
+  await awardRolls(va,[p.membershipId],"12 человек на тренировке","manual");
+  const credits=await query("SELECT id FROM roll_credits WHERE membership_id=? AND source_type='manual'",[p.membershipId]);
+  assert.equal(credits.rows.length,1);
+  await assert.rejects(()=>awardRolls(vb,[p.membershipId],"Чужая комната","manual"));
+  await assert.rejects(()=>cancelRoll(vb,String(credits.rows[0].id),"Чужая комната"));
+  await cancelRoll(va,String(credits.rows[0].id),"Ошибочное начисление");
+  assert.equal((await query("SELECT status FROM roll_credits WHERE id=?",[String(credits.rows[0].id)])).rows[0].status,"cancelled");
+  await awardRolls(va,[p.membershipId],"Результат тренера","manual");
+  const user=await query("SELECT user_id FROM memberships WHERE id=?",[p.membershipId]);
+  const vp={...va,userId:String(user.rows[0].user_id),membershipId:p.membershipId,role:"player" as const};
+  await assert.rejects(()=>updateVillain(vp,"defeat"));
+  await updateBoardCell(va,{cellNumber:34,type:"normal"});
+  await query("UPDATE season_players SET position=32 WHERE season_id=? AND membership_id=?",[state.seasonId,p.membershipId]);
+  const roll=await performRoll(vp,6);
+  assert.equal(roll.finalPosition,34);
+  await awardRolls(va,[p.membershipId],"Продажа");
+  await assert.rejects(()=>performRoll(vp,6));
+  await updateVillain(va,"target",120000);
+  assert.equal((await updateVillain(va,"defeat")).changed,true);
+  assert.equal((await updateVillain(va,"defeat")).changed,false);
+  assert.equal((await getAdventureState(vb)).defeatedAt,null);
+  await updateBoardCell(va,{cellNumber:36,type:"normal"});
+  assert.equal((await performRoll(vp,2)).finalPosition,36);
+  const villainEvents=await query("SELECT COUNT(*) AS n FROM game_events WHERE season_id=? AND type='villain_defeated'",[state.seasonId]);
+  assert.equal(Number(villainEvents.rows[0].n),1);
+  // Non-sales contributions never unlock sales titles or inflate sales totals.
+  const c=await createRoomPlayer(va,{displayName:"Анна",avatarKey:"anna"});
+  const cu=await query("SELECT user_id FROM memberships WHERE id=?",[c.membershipId]);
+  const vc={...va,userId:String(cu.rows[0].user_id),membershipId:c.membershipId,role:"player" as const};
+  await awardRolls(va,[c.membershipId],"12 посетителей","manual");
+  await performRoll(vc,1);
+  assert.equal((await getGameState(vc)).myJourney.totalSales,0);
+  assert.equal((await getGameState(vc)).myJourney.achievements.some(a=>a.unlocked&&a.kind==="sales"),false);
+  await awardRolls(va,[c.membershipId],"7 клиентов на второе занятие","manual");
+  // Future season may be configured, but cannot produce moves or credits.
+  const future=await createRoom({roomName:"Будущий сезон",ownerName:"Руководитель",ownerPin:"5234",seasonName:"Завтра",startsAt:new Date(Date.now()+86400000),endsAt,finalPrize:"Звезда"});
+  const vf={...va,...future,role:"owner" as const};
+  await updateVillain(vf,"target",150000);
+  await assert.rejects(()=>updateVillain(vf,"defeat"));
+  await assert.rejects(()=>awardRolls(vf,[vf.membershipId],"Рано"));
+  // Sixty is not the finish; only reaching seventy ends this edition.
+  await updateBoardCell(va,{cellNumber:60,type:"normal"});
+  await query("UPDATE season_players SET position=59 WHERE season_id=? AND membership_id=?",[state.seasonId,c.membershipId]);
+  assert.equal((await performRoll(vc,1)).seasonCompleted,false);
+  console.log("PASS: manual credits, sales isolation, cancellation, avatar uniqueness, barrier, room isolation, and one-time villain victory.");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

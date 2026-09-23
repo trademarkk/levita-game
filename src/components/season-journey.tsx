@@ -2,6 +2,8 @@
 
 import { Award, Check, Clock3, Dice5, Footprints, LockKeyhole, ShoppingBag, Sparkles } from "lucide-react";
 import { achievementKindLabel, chapterDefinitions } from "@/lib/achievement-catalog";
+import { artifacts } from "@/lib/artifacts";
+import { ArtifactPortrait } from "@/components/artifact-portrait";
 import { AvatarPortrait } from "@/components/avatar-portrait";
 import { AchievementEmblem } from "@/components/achievement-emblem";
 import type { GameState } from "@/lib/types";
@@ -44,7 +46,7 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
           </div>
         </div>
         <div className="journey-stats">
-          <article><Footprints /><span><small>Позиция на карте</small><b>{me?.position || 0} <i>/ 60</i></b></span></article>
+          <article><Footprints /><span><small>Позиция на карте</small><b>{me?.position || 0} <i>/ 70</i></b></span></article>
           <article><ShoppingBag /><span><small>Продажи за сезон</small><b>{state.myJourney.totalSales}</b></span></article>
           <article><Dice5 /><span><small>Доступно бросков</small><b>{me?.availableRolls || 0}</b></span></article>
           <article><Award /><span><small>Открыто титулов</small><b>{unlockedCount} <i>/ {state.myJourney.achievements.length}</i></b></span></article>
@@ -86,6 +88,14 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
         </section>
       </div>
 
+      <section className="journey-panel artifact-collection">
+        <p className="eyebrow">Память о семи мирах</p><h2>Коллекция артефактов</h2>
+        <p>Открываются вместе с титулом главы. Украшают твою историю, но не дают преимущества или денежных наград.</p>
+        <div className="artifact-grid">{artifacts.map((artifact,index) => {
+          const unlocked = state.myJourney.achievements.some(a => a.key === artifact.achievement && a.unlocked);
+          return <article key={artifact.achievement} className={unlocked ? "unlocked" : "locked"} style={{ "--artifact-color": artifact.color } as React.CSSProperties}><ArtifactPortrait index={index}/><h3>{artifact.name}</h3><p>{unlocked ? artifact.story : `Достичь клетки ${artifact.at}`}</p><small>{unlocked ? "В коллекции" : "Ещё не открыт"}</small></article>;
+        })}</div>
+      </section>
       <section className="title-showcase">
         <div className="showcase-heading">
           <div><p className="eyebrow">Личная коллекция</p><h2>Витрина титулов</h2><p>Неоткрытые титулы видны заранее, но обретают цвет только после достижения.</p></div>

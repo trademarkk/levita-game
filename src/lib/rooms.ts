@@ -15,6 +15,8 @@ export type CreateRoomInput = {
   ownerPin: string;
   seasonName: string;
   endsAt: Date;
+  startsAt?: Date;
+  giftBudget?: number;
   finalPrize: string;
 };
 
@@ -38,7 +40,7 @@ function cleanOptional(value: string | null | undefined) {
 
 async function uniqueRoomSlug(tx: Transaction) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const slug = `pride-${randomToken(5).toLowerCase()}`;
+    const slug = `heroes-${randomToken(5).toLowerCase()}`;
     const existing = await tx.execute({ sql: "SELECT 1 FROM rooms WHERE slug = ? LIMIT 1", args: [slug] });
     if (!existing.rows.length) return slug;
   }
@@ -70,6 +72,8 @@ async function availableRoomPin(tx: Transaction, roomId: string) {
 }
 
 export async function createRoom(input: CreateRoomInput) {
+  const startsAt = input.startsAt || new Date();
+  if (!Number.isFinite(startsAt.getTime()) || input.endsAt <= startsAt) throw new HttpError(400, "Окончание сезона должно быть позже начала.");
   if (input.endsAt.getTime() <= Date.now()) throw new HttpError(400, "Дата окончания должна быть в будущем.");
   const finalPrize = input.finalPrize.trim();
   if (!finalPrize) throw new HttpError(400, "Укажите финальный приз.");
@@ -86,11 +90,11 @@ export async function createRoom(input: CreateRoomInput) {
       sql: `INSERT INTO rooms
         (id, name, slug, max_players, max_bot_token, max_chat_id, telegram_bot_token, telegram_chat_id,
           notification_settings_migrated, created_at)
-        VALUES (?, ?, ?, 12, NULL, NULL, NULL, NULL, 1, ?)`,
+        VALUES (?, ?, ?, 20, NULL, NULL, NULL, NULL, 1, ?)`,
       args: [roomId, input.roomName.trim(), roomSlug, now],
     });
     await tx.execute({
-      sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, 'lioness-crown', ?, ?, ?)",
+      sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, 'mickey', ?, ?, ?)",
       args: [userId, input.ownerName.trim(), ownerPin.hash, ownerPin.salt, now],
     });
     await tx.execute({
@@ -99,9 +103,9 @@ export async function createRoom(input: CreateRoomInput) {
     });
     await tx.execute({
       sql: `INSERT INTO seasons
-        (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at)
-        VALUES (?, ?, ?, ?, ?, 'active', ?, 10000, ?)`,
-      args: [seasonId, roomId, input.seasonName.trim(), now, input.endsAt.toISOString(), finalPrize, now],
+        (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at, edition)
+        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'storybook')`,
+      args: [seasonId, roomId, input.seasonName.trim(), startsAt.toISOString(), input.endsAt.toISOString(), finalPrize, input.giftBudget ?? 10000, now],
     });
     await tx.execute({
       sql: "INSERT INTO season_players (id, season_id, membership_id, position, joined_at) VALUES (?, ?, ?, 0, ?)",
@@ -118,7 +122,7 @@ export async function createRoom(input: CreateRoomInput) {
         seasonId,
         membershipId,
         membershipId,
-        "Солнце взошло над новой саванной",
+        "Открыта новая книга приключений",
         `${input.seasonName.trim()}: комната создана, а путь начинается с клетки 0.`,
         now,
       ],
@@ -171,6 +175,8 @@ export async function createRoomPlayer(viewer: Viewer, input: CreatePlayerInput)
       throw new HttpError(409, `В комнате уже достигнут лимит ${Number(room.max_players || 12)} участников.`);
     }
     const rawPin = await availableRoomPin(tx, viewer.roomId);
+    const occupiedAvatar = await tx.execute({ sql: "SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.room_id=? AND m.is_active=1 AND u.avatar_key=? LIMIT 1", args: [viewer.roomId, input.avatarKey] });
+    if (occupiedAvatar.rows.length) throw new HttpError(409, "Этот герой уже выбран в комнате. Выберите свободного персонажа.");
     const pin = await hashPin(rawPin);
     await tx.execute({
       sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -201,7 +207,7 @@ export async function createRoomPlayer(viewer: Viewer, input: CreatePlayerInput)
         seasonId,
         membershipId,
         viewer.membershipId,
-        "Новый участник вступил в прайд",
+        "Новый герой присоединился к команде",
         `${input.displayName.trim()} начинает путь с клетки 0.`,
         now,
       ],

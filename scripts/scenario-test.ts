@@ -122,11 +122,11 @@ async function main() {
   const resetState = await getManagerState(viewer);
   assert(resetState.boardCells[1]?.type === "normal" && !resetState.boardCells[1]?.custom, "reset restores the default cell");
 
-  // Trap: landing on 11 blocks movement and pauses newly credited rolls.
-  await query("UPDATE season_players SET position = 10 WHERE season_id = ? AND membership_id = ?", [seasonId, viewer.membershipId]);
+  // Landing on the new task cell blocks movement and pauses newly credited rolls.
+  await query("UPDATE season_players SET position = 6 WHERE season_id = ? AND membership_id = ?", [seasonId, viewer.membershipId]);
   await addCredit("trap landing");
   const trap = await performRoll(viewer, 1, randomUUID());
-  assert(trap.basePosition === 11 && trap.cellType === "trap", "cell 11 assigns a trap");
+  assert(trap.basePosition === 7 && trap.cellType === "trap", "cell 7 assigns a task");
   const taskResult = await query(
     "SELECT id FROM task_assignments WHERE season_id = ? AND membership_id = ? AND status = 'pending'",
     [seasonId, viewer.membershipId],
@@ -150,13 +150,15 @@ async function main() {
   const customPrizeState = await getGameState(viewer);
   assert(customPrizeState.season.finalPrize === "Путешествие на выходные", "active season accepts a free-form non-monetary final prize");
 
-  // Finish: reaching 60 ends the season and voids every remaining credit.
-  await query("UPDATE season_players SET position = 59 WHERE season_id = ? AND membership_id = ?", [seasonId, viewer.membershipId]);
+  // Finish: after opening the shared barrier, reaching 70 voids remaining credits.
+  const { updateVillain } = await import("../src/lib/adventure");
+  await updateVillain(viewer,"defeat");
+  await query("UPDATE season_players SET position = 69 WHERE season_id = ? AND membership_id = ?", [seasonId, viewer.membershipId]);
   await addCredit("winning roll");
   await addCredit("must be void after finish");
   const finish = await performRoll(viewer, 1, randomUUID());
-  assert(finish.finalPosition === 60 && finish.seasonCompleted, "cell 60 completes season");
-  assert(finish.unlockedAchievements.filter((achievement) => achievement.kind === "chapter").length === 3, "chapter titles unlock and are attached to the finishing roll");
+  assert(finish.finalPosition === 70 && finish.seasonCompleted, "cell 70 completes season");
+  assert(finish.unlockedAchievements.some((achievement) => achievement.key === "chapter-castle"), "castle title unlocks and is attached to the finishing roll");
   const finalSeason = await query("SELECT status, winner_membership_id, final_prize_status FROM seasons WHERE id = ?", [seasonId]);
   assert(finalSeason.rows[0]?.status === "completed", "season status is completed");
   assert(String(finalSeason.rows[0]?.winner_membership_id) === viewer.membershipId, "winner is recorded");

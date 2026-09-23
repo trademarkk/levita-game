@@ -13,6 +13,8 @@
     "test:scenario": "node --conditions=react-server --import tsx scripts/scenario-test.ts",
     "test:multiroom": "node --conditions=react-server --import tsx scripts/multiroom-scenario-test.ts",
     "test:achievements": "node --conditions=react-server --import tsx scripts/achievement-scenario-test.ts",
+    "test:adventure": "node --conditions=react-server --import tsx scripts/adventure-scenario-test.ts",
+    "release:storybook": "node --import tsx scripts/prepare-storybook-release.ts",
     "max:preview": "node --use-system-ca --conditions=react-server --import tsx scripts/send-max-preview.ts",
     "notifications:smoke": "node --use-system-ca --conditions=react-server --import tsx scripts/send-notification-smoke.ts",
     "db:init": "node --conditions=react-server --import tsx scripts/init-db.ts"

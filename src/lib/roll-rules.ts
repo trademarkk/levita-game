@@ -1,4 +1,5 @@
 import type { BoardCell } from "@/lib/types";
+import { FINISH_CELL } from "@/lib/season-rules";
 
 export const ROLL_TTL_MS = 72 * 60 * 60 * 1000;
 
@@ -6,12 +7,12 @@ export function calculateBasePosition(startPosition: number, diceValue: number) 
   if (!Number.isInteger(diceValue) || diceValue < 1 || diceValue > 6) {
     throw new Error("diceValue must be an integer between 1 and 6");
   }
-  return Math.min(60, Math.max(0, startPosition) + diceValue);
+  return Math.min(FINISH_CELL, Math.max(0, startPosition) + diceValue);
 }
 
 export function calculateFinalPosition(basePosition: number, cell: BoardCell) {
   if (cell.type === "setback" || (cell.type === "accelerate" && cell.effect === "move")) {
-    return Math.max(0, Math.min(60, basePosition + (cell.value || 0)));
+    return Math.max(0, Math.min(FINISH_CELL, basePosition + (cell.value || 0)));
   }
   return basePosition;
 }

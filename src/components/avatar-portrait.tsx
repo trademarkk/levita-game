@@ -11,7 +11,7 @@ export function AvatarPortrait({
 }) {
   const avatar = getAvatar(avatarKey);
   const x = avatar.column === 0 ? 0 : (avatar.column / 3) * 100;
-  const y = avatar.row === 0 ? 0 : (avatar.row / 2) * 100;
+  const y = avatar.row === 0 ? 0 : (avatar.row / 4) * 100;
   return (
     <span
       className={`avatar-portrait ${className}`.trim()}

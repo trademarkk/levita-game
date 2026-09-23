@@ -10,6 +10,8 @@ const schema = z.object({
   ownerPin: z.string().regex(/^\d{4,8}$/),
   seasonName: z.string().trim().min(2).max(80),
   endsAt: z.coerce.date(),
+  startsAt: z.coerce.date().optional(),
+  giftBudget: z.number().int().min(0).max(100000000).optional(),
   finalPrize: z.string().trim().min(1).max(200),
 });
 

@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/session";
 
 const updateSchema = z.object({
   action: z.literal("update"),
-  cellNumber: z.number().int().min(1).max(59),
+  cellNumber: z.number().int().min(1).max(69),
   type: z.enum(["normal", "treasure", "surprise", "setback", "trap", "accelerate"]),
   title: z.string().max(100).optional(),
   description: z.string().max(1000).optional(),
@@ -20,7 +20,7 @@ const updateSchema = z.object({
 
 const resetSchema = z.object({
   action: z.literal("reset"),
-  cellNumber: z.number().int().min(1).max(59),
+  cellNumber: z.number().int().min(1).max(69),
 });
 
 const schema = z.discriminatedUnion("action", [updateSchema, resetSchema]);

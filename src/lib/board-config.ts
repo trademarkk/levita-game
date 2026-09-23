@@ -61,8 +61,8 @@ export async function loadRoomBoardCell(
   roomId: string,
   cellNumber: number,
 ): Promise<ManagedBoardCell> {
-  const base = boardCells[Math.max(1, Math.min(60, cellNumber)) - 1];
-  if (base.number === 60) return managedDefault(base);
+  const base = boardCells[Math.max(1, Math.min(70, cellNumber)) - 1];
+  if (base.number === 70) return managedDefault(base);
   const result = await tx.execute({
     sql: `${cellSelect} WHERE bc.room_id = ? AND bc.cell_number = ? LIMIT 1`,
     args: [roomId, base.number],

@@ -4,9 +4,12 @@ import { useEffect, useRef } from "react";
 import { ArrowRight, Trophy } from "lucide-react";
 import { achievementKindLabel } from "@/lib/achievement-catalog";
 import { AchievementGlyph } from "@/components/achievement-emblem";
+import { ArtifactPortrait } from "@/components/artifact-portrait";
+import { artifacts } from "@/lib/artifacts";
 import type { AchievementView } from "@/lib/types";
 
 function AchievementMedallion({ achievement }: { achievement: AchievementView }) {
+  const artifactIndex=artifacts.findIndex(a=>a.achievement===achievement.key);
   const mountRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const mount = mountRef.current;
@@ -129,7 +132,7 @@ function AchievementMedallion({ achievement }: { achievement: AchievementView })
 
   return (
     <div className="achievement-medallion" ref={mountRef}>
-      <span className="achievement-medallion-glyph"><AchievementGlyph achievement={achievement} /></span>
+      <span className="achievement-medallion-glyph">{artifactIndex>=0?<ArtifactPortrait index={artifactIndex}/>:<AchievementGlyph achievement={achievement} />}</span>
       <b>{achievement.kind === "chapter" ? "НАГРАДА ГЛАВЫ" : "ЛИЧНЫЙ ТИТУЛ"}</b>
     </div>
   );
@@ -158,6 +161,7 @@ export function AchievementCelebration({
           <span className="achievement-rank">{achievementKindLabel(achievement.kind)}</span>
           <h2>{achievement.title}</h2>
           <p>{achievement.story}</p>
+          {achievement.kind === "chapter" && <p>В коллекции: <strong>{artifacts.find(a=>a.achievement===achievement.key)?.name}</strong></p>}
           {total > 1 && <small>Открытие {current + 1} из {total}</small>}
         </div>
         <div className="achievement-actions">

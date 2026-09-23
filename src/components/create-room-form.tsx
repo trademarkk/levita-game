@@ -10,11 +10,13 @@ function toMoscowEndOfDay(date: string) {
 
 export function CreateRoomForm({ defaultEndDate }: { defaultEndDate: string }) {
   const router = useRouter();
-  const [roomName, setRoomName] = useState("Золотая Саванна: Путь к Вершине");
+  const [roomName, setRoomName] = useState("Через тернии к звёздам: Путь великих");
   const [ownerName, setOwnerName] = useState("");
   const [ownerPin, setOwnerPin] = useState("");
   const [seasonName, setSeasonName] = useState("Первый сезон");
   const [endsAt, setEndsAt] = useState(defaultEndDate);
+  const [startsAt, setStartsAt] = useState("");
+  const [giftBudget, setGiftBudget] = useState(10000);
   const [finalPrize, setFinalPrize] = useState("10 000 ₽");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +34,8 @@ export function CreateRoomForm({ defaultEndDate }: { defaultEndDate: string }) {
         ownerPin,
         seasonName,
         endsAt: toMoscowEndOfDay(endsAt),
+        startsAt: startsAt ? new Date(`${startsAt}T00:00:00+03:00`).toISOString() : undefined,
+        giftBudget,
         finalPrize,
       }),
     });
@@ -48,11 +52,13 @@ export function CreateRoomForm({ defaultEndDate }: { defaultEndDate: string }) {
   return (
     <form className="create-room-card glass-panel" onSubmit={submit}>
       <div className="login-icon"><Crown size={27} /></div>
-      <p className="eyebrow">Новый прайд</p>
+      <p className="eyebrow">Новая команда</p>
       <h1>Создать игровую комнату</h1>
       <p className="muted">Карта, задания и денежные награды будут скопированы из готового стартового шаблона. Дальше их можно менять только внутри этой комнаты.</p>
 
       <div className="form-grid-two">
+        <label><span className="field-label">Первый день сезона (пусто — начать сейчас)</span><input type="date" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>
+        <label><span className="field-label">Бюджет наград, ₽</span><input type="number" min={0} max={100000000} value={giftBudget} onChange={e=>setGiftBudget(Number(e.target.value))}/></label>
         <label>
           <span className="field-label">Название комнаты</span>
           <input value={roomName} onChange={(event) => setRoomName(event.target.value)} minLength={3} maxLength={80} required />

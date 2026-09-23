@@ -4,6 +4,7 @@ import { createClient, type Client, type InValue, type Transaction } from "@libs
 import { randomUUID } from "node:crypto";
 import { hashPin } from "@/lib/crypto";
 import { applyDefaultRoomTemplate } from "@/lib/default-room-template";
+import { migrateAdventureSchema } from "@/lib/adventure-schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -314,18 +315,18 @@ async function seedInitialRoom(client: Client) {
     await tx.batch([
       {
         sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        args: [ownerId, process.env.OWNER_NAME || "Владелец", "lioness-crown", ownerPinHash.hash, ownerPinHash.salt, now.toISOString()],
+        args: [ownerId, process.env.OWNER_NAME || "Владелец", "mickey", ownerPinHash.hash, ownerPinHash.salt, now.toISOString()],
       },
       {
-        sql: "INSERT INTO rooms (id, name, slug, max_players, created_at) VALUES (?, ?, ?, 12, ?)",
-        args: [roomId, "Золотая Саванна: Путь к Вершине", "golden-savanna", now.toISOString()],
+        sql: "INSERT INTO rooms (id, name, slug, max_players, created_at) VALUES (?, ?, ?, 20, ?)",
+        args: [roomId, "Через тернии к звёздам: Путь великих", "storybook", now.toISOString()],
       },
       {
         sql: "INSERT INTO memberships (id, room_id, user_id, role, branch, joined_at) VALUES (?, ?, ?, 'owner', NULL, ?)",
         args: [membershipId, roomId, ownerId, now.toISOString()],
       },
       {
-        sql: "INSERT INTO seasons (id, room_id, name, starts_at, ends_at, status, final_prize_amount, final_prize, gift_budget, created_at) VALUES (?, ?, ?, ?, ?, 'active', 10000, '10 000 ₽', 10000, ?)",
+        sql: "INSERT INTO seasons (id, room_id, name, starts_at, ends_at, status, final_prize_amount, final_prize, gift_budget, created_at, edition) VALUES (?, ?, ?, ?, ?, 'active', 10000, '10 000 ₽', 10000, ?, 'storybook')",
         args: [seasonId, roomId, "Первый сезон", now.toISOString(), end.toISOString(), now.toISOString()],
       },
       {
@@ -343,8 +344,8 @@ async function seedInitialRoom(client: Client) {
         seasonId,
         membershipId,
         membershipId,
-        "Солнце взошло над саванной",
-        "Первый сезон открыт. Весь прайд начинает путь с клетки 0.",
+        "Открыта книга приключений",
+        "Первый сезон открыт. Все герои начинают путь с клетки 0.",
         now.toISOString(),
       ],
     });
@@ -519,6 +520,7 @@ export async function ensureDatabase() {
       const client = db();
       await client.executeMultiple(schemaSql);
       await migrateLegacySchema(client);
+      await migrateAdventureSchema(client);
       await seedInitialRoom(client);
       await migrateBrandIdentity(client);
       await migrateSingleRoomNotificationSettings(client);

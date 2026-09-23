@@ -118,13 +118,13 @@ export function BoardCellEditor({
           <div><p className="eyebrow">Конструктор поля</p><h2>Выбери клетку</h2></div>
           <ScrollText />
         </div>
-        <p>Финиш закреплён за клеткой 60. Остальные клетки можно менять в любой момент.</p>
+        <p>Финиш закреплён за клеткой 70. Остальные клетки можно менять в любой момент.</p>
         <div className="cell-editor-grid">
           {cells.map((cell) => (
             <button
               key={cell.number}
               type="button"
-              disabled={cell.number === 60}
+              disabled={cell.number === 70}
               className={`${draft.number === cell.number ? "selected" : ""} ${cell.custom ? "custom" : ""}`}
               style={{ "--cell-color": cellMeta[cell.type].color } as React.CSSProperties}
               title={`${cell.number}: ${cellMeta[cell.type].label}`}
@@ -173,7 +173,7 @@ export function BoardCellEditor({
             >
               <option value="">Обычное задание</option>
               <option value="review">Отзыв клиента — «Голос клиента»</option>
-              <option value="client_photo">Фото с клиентом — «Лицо прайда»</option>
+              <option value="client_photo">Фото с клиентом — «Лицо героев»</option>
             </select>
             <p className="budget-note">Категория фиксируется при назначении задания и не изменится задним числом.</p>
           </div>
@@ -191,7 +191,7 @@ export function BoardCellEditor({
 
         {draft.type === "surprise" && (
           <div className="cell-fields">
-            <label className="field-label" htmlFor="event-description">Текст события</label>
+            <label className="field-label" htmlFor="event-description">Интересный факт</label>
             <textarea id="event-description" value={draft.description} maxLength={1000} onChange={(event) => patch({ description: event.target.value })} placeholder="Что увидит игрок после остановки на клетке" />
           </div>
         )}

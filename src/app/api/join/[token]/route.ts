@@ -5,6 +5,7 @@ import { hashPin, tokenHash, verifyPin } from "@/lib/crypto";
 import { query, writeTransaction } from "@/lib/db";
 import { apiError, assertSameOrigin, HttpError } from "@/lib/http";
 import { createSession } from "@/lib/session";
+import { avatars } from "@/lib/avatars";
 
 const joinSchema = z.object({
   pin: z.string().regex(/^\d{4,8}$/),
@@ -88,6 +89,9 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     const seasonId = activeSeason.rows[0] ? String(activeSeason.rows[0].id) : null;
 
     await writeTransaction(async (tx) => {
+      if (!avatars.some(avatar=>avatar.key===input.avatarKey)) throw new HttpError(400,"Выберите доступного героя.");
+      const occupied=await tx.execute({sql:"SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.room_id=? AND m.is_active=1 AND u.avatar_key=? LIMIT 1",args:[String(invite.room_id),input.avatarKey!]});
+      if(occupied.rows.length)throw new HttpError(409,"Герой уже выбран другим участником этой комнаты.");
       const occupancy = await tx.execute({
         sql: "SELECT COUNT(*) AS count FROM memberships WHERE room_id = ? AND is_active = 1 AND role != 'observer'",
         args: [String(invite.room_id)],
@@ -125,7 +129,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
           seasonId,
           membershipId,
           membershipId,
-          "Прайд становится сильнее",
+          "Команда становится сильнее",
           `${input.displayName} начинает путь с самого начала.`,
           now,
         ],

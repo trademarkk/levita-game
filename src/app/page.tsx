@@ -20,21 +20,21 @@ export default async function Home() {
       <section className="landing-grid">
         <div className="landing-copy">
           <p className="eyebrow">Командная игра LEVITA</p>
-          <h1>Золотая Саванна:<br /><span>Путь к Вершине</span></h1>
+          <h1>Через тернии к звёздам:<br /><span>Путь великих</span></h1>
           <p className="landing-lead">
-            Каждая продажа открывает новый бросок. Пройди 60 клеток, собирай сокровища,
-            выполняй задания и доберись до Вершины раньше остальных.
+            Каждое достижение команды открывает новые возможности. Пройди 70 клеток, собирай сокровища,
+            разрушь чары Малефисенты и доберись до замка раньше остальных.
           </p>
           <div className="feature-row">
-            <span><Sparkles /> 60 клеток</span>
-            <span><Gift /> 10 000 ₽ денежных наград</span>
+            <span><Sparkles /> 70 клеток · 7 миров</span>
+            <span><Gift /> Сокровища и волшебные артефакты</span>
             <span><ShieldCheck /> Честная гонка</span>
           </div>
         </div>
         {viewer ? (
           <div className="return-card glass-panel">
             <AvatarPortrait className="return-avatar" avatarKey={viewer.avatarKey} title={viewer.displayName} />
-            <p className="eyebrow">Ты уже в стае</p>
+            <p className="eyebrow">Твоя история продолжается</p>
             <h2>{viewer.displayName}</h2>
             <Link className="primary-button" href="/game">Открыть игровую доску <ArrowRight size={18} /></Link>
             <Link className="outline-button" href="/create-room"><Plus size={18} /> Создать ещё одну комнату</Link>
@@ -43,7 +43,7 @@ export default async function Home() {
           <div className="login-card glass-panel public-entry-card">
             <div className="login-icon"><Sparkles size={26} /></div>
             <p className="eyebrow">Начать новый сезон</p>
-            <h2>Создайте свой прайд</h2>
+            <h2>Соберите своих героев</h2>
             <p className="muted">Руководитель создаёт комнату, получает одну общую ссылку и выдаёт каждому игроку личный PIN.</p>
             <Link className="primary-button" href="/create-room"><Plus size={18} /> Создать комнату</Link>
             <p className="room-link-hint">Уже участвуете? Откройте ссылку комнаты, которую прислал руководитель.</p>

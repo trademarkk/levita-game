@@ -53,7 +53,7 @@ export async function syncPlayerAchievements(
       args: [seasonId, membershipId, seasonId],
     }),
     tx.execute({
-      sql: `SELECT cell_type, start_position, final_position, created_at
+      sql: `SELECT cell_type, start_position, base_position, final_position, created_at
         FROM rolls WHERE season_id = ? AND membership_id = ? ORDER BY created_at`,
       args: [seasonId, membershipId],
     }),
@@ -115,6 +115,7 @@ export async function syncPlayerAchievements(
   const completedClientPhoto = completedTasks.some((row) => String(row.achievement_tag_snapshot || "") === "client_photo");
   const finalSprintDistance = maxForwardDistanceInThreeRolls(rolls);
   const position = Number(player.position);
+  const furthestPosition = rollsResult.rows.reduce((highest, roll) => Math.max(highest,Number(roll.base_position),Number(roll.final_position)),position);
   const qualified = new Set<string>();
   if (totalSales >= 1) qualified.add("first-step");
   if (strongestWeek >= 3) qualified.add("strong-week");
@@ -139,9 +140,9 @@ export async function syncPlayerAchievements(
   if (totalSales >= 10) qualified.add("savanna-scout");
   if (totalSales >= 15) qualified.add("golden-trail");
   if (totalSales >= 20) qualified.add("royal-strength");
-  if (position >= 15) qualified.add("chapter-pride-trail");
-  if (position >= 30) qualified.add("chapter-watering-place");
-  if (position >= 45) qualified.add("chapter-heir-rock");
+  for (const definition of achievementCatalog) {
+    if (definition.kind === "chapter" && furthestPosition >= definition.target) qualified.add(definition.key);
+  }
 
   const previouslyUnlocked = new Map(
     unlockedResult.rows.map((row) => [String(row.achievement_key), String(row.unlocked_at)]),
@@ -227,7 +228,7 @@ export async function syncPlayerAchievements(
   };
   const achievements = achievementCatalog.map((definition) => ({
     ...definition,
-    progress: Math.min(definition.target, progressByKey[definition.key] || 0),
+    progress: Math.min(definition.target, definition.kind === "chapter" ? furthestPosition : progressByKey[definition.key] || 0),
     unlocked: previouslyUnlocked.has(definition.key),
     unlockedAt: previouslyUnlocked.get(definition.key) || null,
   }));

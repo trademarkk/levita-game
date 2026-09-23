@@ -2,7 +2,7 @@ import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GameBoard, tokenTransform } from "@/components/game-board";
+import { GameBoard, leadingPlayerId, tokenTransform } from "@/components/game-board";
 import type { GameState } from "@/lib/types";
 
 const players: GameState["players"] = [
@@ -47,6 +47,25 @@ afterEach(() => {
 });
 
 describe("game board hydration", () => {
+  it("shows exactly one crown above the furthest player, regardless of cosmetic tier", () => {
+    const competitors = players.map((player, index) => ({
+      ...player,
+      position: index === 0 ? 12 : 7,
+      cosmeticTier: index === 0 ? 0 : 3,
+    }));
+    const markup = renderToString(<GameBoard players={competitors} viewerId="viewer" />);
+    expect(leadingPlayerId(competitors, "viewer")).toBe("viewer");
+    expect(markup.match(/class="token-crown"/g)).toHaveLength(1);
+    expect(markup).toMatch(/player-token cosmetic-tier-0 is-me[^>]*>[\s\S]*?<span class="token-crown"/);
+  });
+
+  it("uses a stable tie-breaker and follows the animated position", () => {
+    const competitors = players.map((player) => ({ ...player, position: 10, cosmeticTier: 3 }));
+    expect(leadingPlayerId(competitors, "viewer")).toBe("second");
+    expect(leadingPlayerId(competitors, "viewer", 11)).toBe("viewer");
+    expect(leadingPlayerId(players, "viewer")).toBeNull();
+  });
+
   it("serializes negative token offsets as stable valid CSS", () => {
     expect(tokenTransform(-9.000000000000007, -15.58845726811989))
       .toBe("translate(calc(-50% - 9px), calc(-72% - 15.588px))");

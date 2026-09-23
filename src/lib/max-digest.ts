@@ -6,19 +6,20 @@ import { getDailyDigestWindow } from "@/lib/max-digest-window";
 import { digestPositionLines } from "@/lib/max-digest-copy";
 
 function digestLegend(sales: number) {
-  if (sales === 0) return "🌙 Вчера саванна отдыхала и набиралась сил. Новый рассвет уже зовёт прайд вперёд 💛";
-  if (sales <= 2) return "🌤️ Каждый след имеет значение — вчера прайд спокойно и уверенно продолжил путь 💛";
+  if (sales === 0) return "🌙 Вчера история отдыхала и набиралась сил. Новый рассвет уже зовёт команду вперёд 💛";
+  if (sales <= 2) return "🌤️ Каждый след имеет значение — вчера команда спокойно и уверенно продолжила путь 💛";
   if (sales <= 5) return "☀️ Золотое солнце видело сильный день: тропа заметно ожила, а цель стала ближе!";
-  return "🔥🦁 Саванна гремела от движения — вчера команда показала настоящую силу прайда! 💛";
+  return "🔥✨ История гремела от движения — вчера команда показала настоящую силу героев! 💛";
 }
 
 export async function sendDailySavannaDigest(now = new Date(), options: { force?: boolean } = {}) {
   const { shouldSend, dayStart, dayEnd, reportDateKey } = getDailyDigestWindow(now);
   if (!shouldSend && !options.force) return { processed: 0, reason: "outside_digest_window" as const };
   const seasons = await query(
-    `SELECT s.id, s.name, s.room_id, r.name AS room_name
+    `SELECT s.id, s.name, s.room_id, s.villain_defeated_at, r.name AS room_name
      FROM seasons s JOIN rooms r ON r.id = s.room_id
-     WHERE s.status = 'active'`,
+     WHERE s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?`,
+    [now.toISOString(),now.toISOString()],
   );
   let processed = 0;
   for (const season of seasons.rows) {
@@ -74,24 +75,25 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
     const saleCount = Number(sales.rows[0]?.count || 0);
     const rollCount = Number(rolls.rows[0]?.count || 0);
     const lines = [
-      `🌅💛 **Золотая Саванна: Путь к Вершине · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
+      `🌅💛 **Через тернии к звёздам: Путь великих · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
       "",
       digestLegend(saleCount),
       "",
       `🧾 Зачтённых продаж: **${saleCount}**`,
       `🎲 Совершено ходов: **${rollCount}**`,
-      `🐾 Пройдено клеток: **${Number(rolls.rows[0]?.distance || 0)}**`,
+      `🧭 Пройдено клеток: **${Number(rolls.rows[0]?.distance || 0)}**`,
       `🏅 Открыто новых титулов: **${Number(achievements.rows[0]?.count || 0)}**`,
       `✅ Выполнено заданий: **${Number(tasks.rows[0]?.count || 0)}**`,
     ];
-    if (leader.rows[0] && rollCount > 0) lines.push(`🦁 Самый активный след дня: **${String(leader.rows[0].display_name)}**`);
+    lines.push(season.villain_defeated_at ? "🏰 Чары Малефисенты разрушены — путь открыт!" : "🔮 Малефисента ещё охраняет проход после клетки 34. Вместе вы сильнее её чар!");
+    if (leader.rows[0] && rollCount > 0) lines.push(`✨ Самый активный след дня: **${String(leader.rows[0].display_name)}**`);
     lines.push(...digestPositionLines(positions.rows.map((player) => ({
       displayName: String(player.display_name),
       position: Number(player.position),
     }))));
     const expiringCount = Number(expiring.rows[0]?.count || 0);
     if (expiringCount > 0) lines.push("", `⏳ В ближайшие сутки истекает бросков: **${expiringCount}**. Не оставляйте шанс лежать на тропе.`);
-    lines.push("", "✨ До встречи на игровой карте. Пусть следующий день принесёт прайду ещё больше ярких побед 💛");
+    lines.push("", "✨ До встречи на игровой карте. Пусть следующий день принесёт героям ещё больше ярких побед 💛");
     await sendGameNotification(String(season.room_id), lines.join("\n"), `digest:${seasonId}:${reportDateKey}`);
     processed += 1;
   }

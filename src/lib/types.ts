@@ -71,9 +71,12 @@ export type GameState = {
     id: string;
     name: string;
     status: SeasonStatus;
+    startsAt?: string;
     endsAt: string;
     winnerMembershipId: string | null;
     finalPrize: string;
+    villainTarget?: number;
+    villainDefeatedAt?: string | null;
   };
   boardCells: BoardCell[];
   players: Array<{

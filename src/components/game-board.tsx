@@ -1,5 +1,6 @@
 import { boardCells, boardCoordinates, cellMeta } from "@/lib/board";
 import { AvatarPortrait } from "@/components/avatar-portrait";
+import { VillainPortrait } from "@/components/villain-portrait";
 import { chapterDefinitions } from "@/lib/achievement-catalog";
 import type { GameState } from "@/lib/types";
 
@@ -32,24 +33,39 @@ export function tokenTransform(dx: number, dy: number) {
   return `translate(${cssPixelOffset("-50%", dx)}, ${cssPixelOffset("-72%", dy)})`;
 }
 
+export function leadingPlayerId(players: Player[], viewerId: string, animatedViewerPosition?: number | null) {
+  const ranked = players
+    .map((player) => ({
+      id: player.membershipId,
+      position: player.membershipId === viewerId && animatedViewerPosition != null
+        ? animatedViewerPosition
+        : player.position,
+    }))
+    .sort((a, b) => b.position - a.position || a.id.localeCompare(b.id));
+  return ranked[0]?.position > 0 ? ranked[0].id : null;
+}
+
 export function GameBoard({
   players,
   viewerId,
   cells = boardCells,
   animatedViewerPosition,
+  villainDefeated = false,
 }: {
   players: Player[];
   viewerId: string;
   cells?: GameState["boardCells"];
   animatedViewerPosition?: number | null;
+  villainDefeated?: boolean;
 }) {
   const path = boardCoordinates.map((point) => `${point.x * 17.92},${point.y * 10.24}`).join(" ");
+  const leaderId = leadingPlayerId(players, viewerId, animatedViewerPosition);
   return (
     <div className="board-frame">
       {/* Generated specifically for this game; logical cells stay in a precise SVG layer above it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="board-art" src="/assets/golden-savanna-board-chapters.png" alt="Иллюстрированная карта пяти глав игры «Золотая Саванна: Путь к Вершине»" />
-      <svg className="board-cells" viewBox="0 0 1792 1024" aria-label="Игровая дорожка из 60 клеток">
+      <img className="board-art" src="/assets/disney-worlds-board.png" alt="Семь волшебных миров — Через тернии к звёздам: Путь великих" />
+      <svg className="board-cells" viewBox="0 0 1792 1024" aria-label="Игровая дорожка из 70 клеток">
         <polyline className="board-route-shadow" points={path} />
         <polyline className="board-route" points={path} />
         {cells.map((cell, index) => {
@@ -67,7 +83,7 @@ export function GameBoard({
             </g>
           );
         })}
-        {chapterDefinitions.slice(0, 4).map((chapter) => (
+        {chapterDefinitions.map((chapter) => (
           <g
             className="board-chapter-marker"
             key={chapter.shortTitle}
@@ -84,11 +100,12 @@ export function GameBoard({
         ))}
       </svg>
       <div className="board-tokens" aria-label="Позиции игроков">
+        <div className="villain-board-marker"><VillainPortrait defeated={villainDefeated}/><small>{villainDefeated ? "Побеждена" : "Малефисента"}</small></div>
         {tokensWithOffsets(players).map(({ player, dx, dy }) => {
           const shownPosition = player.membershipId === viewerId && animatedViewerPosition != null
             ? animatedViewerPosition
             : player.position;
-          const point = boardCoordinates[Math.max(0, Math.min(59, shownPosition === 0 ? 0 : shownPosition - 1))];
+          const point = shownPosition === 0 ? { x: 4, y: 93 } : boardCoordinates[Math.max(0, Math.min(69, shownPosition - 1))];
           return (
             <div
               key={player.membershipId}
@@ -101,7 +118,7 @@ export function GameBoard({
               title={`${player.displayName} — клетка ${shownPosition}`}
             >
               {player.cosmeticTier > 0 && <span className="token-trail" />}
-              {player.cosmeticTier >= 3 && <span className="token-crown">♛</span>}
+              {player.membershipId === leaderId && <span className="token-crown" aria-label="Лидер на карте">♛</span>}
               <AvatarPortrait avatarKey={player.avatarKey} title={player.displayName} />
               <small>{player.displayName}</small>
             </div>
@@ -109,7 +126,7 @@ export function GameBoard({
         })}
       </div>
       <div className="board-start">СТАРТ</div>
-      <div className="board-finish"><small>ФИНАЛ</small>КОРОНАЦИЯ</div>
+      <div className="board-finish"><small>ФИНАЛ · 70</small>ЗАМОК ВЕЛИКИХ</div>
     </div>
   );
 }

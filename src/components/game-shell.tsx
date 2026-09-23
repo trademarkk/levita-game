@@ -5,10 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Award, Crown, Dice5, ExternalLink, Gift, LockKeyhole, Map, ScrollText, Settings, Sparkles, Timer, X } from "lucide-react";
 import { AchievementCelebration } from "@/components/achievement-celebration";
 import { AvatarPortrait } from "@/components/avatar-portrait";
+import { VillainPortrait } from "@/components/villain-portrait";
 import { BrandMark } from "@/components/brand-mark";
 import { DiceOverlay } from "@/components/dice-overlay";
 import { GameBoard } from "@/components/game-board";
 import { LogoutButton } from "@/components/logout-button";
+import { MagicPortal } from "@/components/magic-portal";
 import { SeasonJourney } from "@/components/season-journey";
 import { WebglEventCinematic } from "@/components/webgl-event-cinematic";
 import { cellMeta } from "@/lib/board";
@@ -21,7 +23,7 @@ type TurnSequence = { outcome: RollOutcome; phase: "cinematic" | "achievement" |
 
 const chronicleReactions = [
   { key: "applause" as const, emoji: "👏", label: "Поддержать" },
-  { key: "roar" as const, emoji: "🦁", label: "Сила прайда" },
+  { key: "roar" as const, emoji: "💛", label: "Сила героев" },
   { key: "fire" as const, emoji: "🔥", label: "Сильный ход" },
   { key: "crown" as const, emoji: "👑", label: "Королевский результат" },
 ];
@@ -63,6 +65,8 @@ export function GameShell({ initialState }: { initialState: GameState }) {
   const [turnSequence, setTurnSequence] = useState<TurnSequence | null>(null);
   const [now, setNow] = useState(() => new Date(initialState.generatedAt).getTime());
   const [notice, setNotice] = useState("");
+  const [seenVillainVictory, setSeenVillainVictory] = useState(initialState.season.villainDefeatedAt);
+  const villainVictory = Boolean(state.season.villainDefeatedAt && state.season.villainDefeatedAt !== seenVillainVictory);
 
   const refresh = useCallback(async () => {
     try {
@@ -86,7 +90,9 @@ export function GameShell({ initialState }: { initialState: GameState }) {
     () => [...state.players].sort((a, b) => b.position - a.position || a.displayName.localeCompare(b.displayName)),
     [state.players],
   );
-  const canRoll = state.season.status === "active" && Boolean(me?.availableRolls) && !me?.blocked && !diceOpen && !animating && !turnSequence;
+  const atVillain = !state.season.villainDefeatedAt && (me?.position || 0) >= 34;
+  const seasonStarted = !state.season.startsAt || Date.parse(state.season.startsAt) <= now;
+  const canRoll = seasonStarted && Date.parse(state.season.endsAt) > now && state.season.status === "active" && !atVillain && Boolean(me?.availableRolls) && !me?.blocked && !diceOpen && !animating && !turnSequence;
   const reviewLinks = getReviewLinks(state.viewer.branch);
   const visiblePosition = animatedPosition ?? me?.position ?? 0;
   const upcomingCells = state.boardCells.slice(Math.max(0, visiblePosition), Math.max(0, visiblePosition) + 7);
@@ -218,6 +224,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
       {tab === "map" && (
         <div className="game-layout">
           <section className="map-column">
+            {!seasonStarted && <div className="season-banner"><Timer /><span>Приключение начнётся {formatDate(state.season.startsAt!)}. До старта броски недоступны.</span></div>}
             {state.season.status !== "active" && (
               <div className="season-banner">
                 <Crown />
@@ -235,6 +242,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
                 viewerId={state.viewer.membershipId}
                 cells={state.boardCells}
                 animatedViewerPosition={animatedPosition}
+                villainDefeated={Boolean(state.season.villainDefeatedAt)}
               />
               {diceOpen && (
                 <DiceOverlay
@@ -271,10 +279,17 @@ export function GameShell({ initialState }: { initialState: GameState }) {
             </div>
           </section>
           <aside className="game-sidebar">
+            <section className="sidebar-card villain-card">
+              <VillainPortrait defeated={Boolean(state.season.villainDefeatedAt)}/>
+              <p className="eyebrow">Глава IV · Малефисента</p>
+              <h3>{state.season.villainDefeatedAt ? "Чары разрушены" : "Испытание героев"}</h3>
+              <p>{state.season.villainDefeatedAt ? "Малефисента повержена! Путь к замку открыт для всей команды." : `На карте злодей — Малефисента. Чтобы победить её, нужно набрать суммарную выручку ${(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽ за один день. После подтверждения руководителем проход откроется всем героям.`}</p>
+              {atVillain && <strong>Ты у барьера. Броски сохраняются до истечения их срока.</strong>}
+            </section>
             <section className="sidebar-card player-action-card">
               <div className="sidebar-position">
                 <AvatarPortrait avatarKey={state.viewer.avatarKey} className="mini-avatar" />
-                <span><small>Твоя позиция</small><b>{visiblePosition} <i>/ 60</i></b></span>
+                <span><small>Твоя позиция</small><b>{visiblePosition} <i>/ 70</i></b></span>
               </div>
               <div className="sidebar-roll">
                 <span className="roll-count">{me?.availableRolls || 0}</span>
@@ -282,7 +297,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
               </div>
               <button className="roll-button" disabled={!canRoll} onClick={startRoll}>
                 {me?.blocked ? <LockKeyhole /> : <Dice5 />}
-                <span>{diceOpen ? "Кубик вращается" : animating ? "Фишка движется" : me?.blocked ? "Сначала задание" : state.season.status !== "active" ? "Сезон завершён" : "Бросить кубик"}</span>
+                <span>{diceOpen ? "Кубик вращается" : animating ? "Фишка движется" : me?.blocked ? "Сначала задание" : !seasonStarted ? "Ждём начала сезона" : state.season.status !== "active" ? "Сезон завершён" : atVillain ? "Ждём победы над злодеем" : "Бросить кубик"}</span>
               </button>
             </section>
             {state.myPendingTask && (
@@ -323,7 +338,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
               <small className="road-preview-hint">Виден тип клетки, но содержание события остаётся тайной.</small>
             </section>
             <section className="sidebar-card leaderboard-card">
-              <div className="card-heading"><div><p className="eyebrow">Путь к вершине</p><h2>Стая</h2></div><Crown /></div>
+              <div className="card-heading"><div><p className="eyebrow">Путь к вершине</p><h2>Команда</h2></div><Crown /></div>
               <div className="leaderboard-list">
                 {ranking.map((player, index) => {
                   return (
@@ -402,12 +417,13 @@ export function GameShell({ initialState }: { initialState: GameState }) {
 
       {tab === "rules" && (
         <section className="content-page rules-page">
-          <div className="page-heading"><p className="eyebrow">Как играть</p><h1>Правила игры «Золотая Саванна: Путь к Вершине»</h1></div>
+          <div className="page-heading"><p className="eyebrow">Как играть</p><h1>Правила игры «Через тернии к звёздам: Путь великих»</h1></div>
           <div className="rules-grid">
-            <article><b>01</b><h2>Заработай бросок</h2><p>Продажа абонемента свыше 5 000 ₽ или подписки даёт каждому участнику продажи по одному броску.</p></article>
+            <article><b>01</b><h2>Заработай бросок</h2><p>Продажа абонемента свыше 5 000 ₽ или подписки даёт каждому участнику продажи по одному броску. Ещё один — за тренировку с 12 и более участниками, и один за каждые 7 клиентов, оставшихся на второе занятие. Руководитель подтверждает результаты вручную. Все броски одинаковы, лимита нет.</p></article>
+            <article><b>✦</b><h2>Разрушьте чары вместе</h2><p>Между клетками 34 и 35 стоит барьер Малефисенты. До победы бросок доводит максимум до клетки 34, лишние шаги сгорают. На клетке 34 бросать нельзя. Командная цель за один день — {(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽. После подтверждения руководителем дорога открывается всем до конца сезона. Барьер не останавливает срок действия бросков.</p></article>
             <article><b>02</b><h2>Успей за 72 часа</h2><p>Неиспользованный бросок сгорает через 72 часа. При активном задании таймер останавливается, а новые броски продолжают копиться.</p></article>
             <article><b>03</b><h2>Остановись на событии</h2><p>Срабатывает только клетка, на которой закончился ход. Переход через особую клетку ничего не запускает.</p></article>
-            <article><b>04</b><h2>Доберись до 60</h2><p>Точное число не требуется. Сезон завершает игрок, который раньше остальных достигнет клетки 60. Финальный приз — {state.season.finalPrize}.</p></article>
+            <article><b>04</b><h2>Доберись до 70</h2><p>Точное число не требуется. Сезон завершает игрок, который раньше остальных достигнет клетки 70. Финальный приз — {state.season.finalPrize}.</p></article>
           </div>
           <div className="legend-panel">
             {Object.entries(cellMeta).map(([key, meta]) => (
@@ -415,6 +431,18 @@ export function GameShell({ initialState }: { initialState: GameState }) {
             ))}
           </div>
         </section>
+      )}
+      {villainVictory && !diceOpen && !animating && !turnSequence && (
+        <div className="villain-victory-backdrop" role="dialog" aria-modal="true" aria-labelledby="villain-victory-title">
+          <section className="villain-victory-card">
+            <button className="icon-button" aria-label="Закрыть победу над злодеем" onClick={() => setSeenVillainVictory(state.season.villainDefeatedAt)}><X /></button>
+            <MagicPortal open />
+            <p className="eyebrow">Победа всех героев</p>
+            <h2 id="villain-victory-title">Чары Малефисенты разрушены!</h2>
+            <p>Вместе вы достигли дневной цели. Тернии расступились — дорога за клетку 34 открыта до конца сезона.</p>
+            <button className="primary-button" autoFocus onClick={() => setSeenVillainVictory(state.season.villainDefeatedAt)}>Продолжить путь к замку</button>
+          </section>
+        </div>
       )}
     </main>
   );

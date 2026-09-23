@@ -1,4 +1,5 @@
 import "server-only";
+import { capAtVillain, VILLAIN_STOP } from "@/lib/season-rules";
 
 import { randomInt, randomUUID } from "node:crypto";
 import type { Transaction } from "@libsql/client";
@@ -56,7 +57,7 @@ async function expireSeasonIfNeeded(roomId: string) {
   const now = new Date().toISOString();
   await writeTransaction(async (tx) => {
     const seasonResult = await tx.execute({
-      sql: "SELECT id, ends_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
+      sql: "SELECT id, starts_at, ends_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
       args: [roomId],
     });
     const season = seasonResult.rows[0];
@@ -225,8 +226,11 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
       name: rowString(season, "name"),
       status: rowString(season, "status") as GameState["season"]["status"],
       endsAt: rowString(season, "ends_at"),
+      startsAt: rowString(season, "starts_at"),
       winnerMembershipId: season.winner_membership_id == null ? null : String(season.winner_membership_id),
       finalPrize: rowString(season, "final_prize"),
+      villainTarget: Number(season.villain_target || 100000),
+      villainDefeatedAt: season.villain_defeated_at == null ? null : String(season.villain_defeated_at),
     },
     boardCells: publicBoardCells(configuredCells),
     players: playersResult.rows.map((player) => ({
@@ -374,6 +378,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     });
     const season = seasonResult.rows[0];
     if (!season) throw new HttpError(409, "Активный сезон завершён.");
+    if (String(season.starts_at) > now) throw new HttpError(409, "Сезон ещё не начался.");
     if (String(season.ends_at) <= now) throw new HttpError(409, "Срок сезона истёк.");
     const seasonId = String(season.id);
 
@@ -404,9 +409,11 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     const player = playerResult.rows[0];
     if (!player) throw new HttpError(403, "Наблюдатель не может бросать кубик.");
     const startPosition = Number(player.position);
-    const basePosition = calculateBasePosition(startPosition, diceValue);
+    const defeated = Boolean(season.villain_defeated_at);
+    if (!defeated && startPosition >= VILLAIN_STOP) throw new HttpError(409, "Малефисента закрыла дорогу. Ждём подтверждения победы руководителем.");
+    const basePosition = capAtVillain(calculateBasePosition(startPosition, diceValue), defeated);
     const cell = await loadRoomBoardCell(tx, viewer.roomId, basePosition);
-    const finalPosition = calculateFinalPosition(basePosition, cell);
+    const finalPosition = capAtVillain(calculateFinalPosition(basePosition, cell), defeated);
     let effectText = "Спокойный участок пути.";
     let taskTitle = "";
     let rewardTitle = "";
@@ -417,7 +424,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     } else if (cell.type === "accelerate" && cell.effect === "move") {
       effectText = `Ускорение переносит вперёд на ${cell.value} кл.`;
     } else if (cell.type === "accelerate" && cell.effect === "extra_roll") {
-      effectText = "Саванна дарит дополнительный бросок на 72 часа.";
+      effectText = "История дарит дополнительный бросок на 72 часа.";
       await tx.execute({
         sql: `INSERT INTO roll_credits
           (id, season_id, membership_id, awarded_by_membership_id, source_type, reason, status, awarded_at, expires_at)
@@ -529,11 +536,11 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     const eventTitle = {
       normal: `${viewer.displayName} оставляет новый след`,
       treasure: `${viewer.displayName} находит сокровище`,
-      surprise: `${viewer.displayName} открывает тайну саванны`,
+      surprise: `${viewer.displayName} открывает тайну королевства`,
       setback: `${viewer.displayName} встречает препятствие`,
       trap: `${viewer.displayName} принимает испытание`,
       accelerate: `${viewer.displayName} ловит золотой ветер`,
-      finish: "Вершина достигнута!",
+      finish: "Замок достигнут!",
     }[cell.type];
     await tx.execute({
       sql: `INSERT INTO game_events
@@ -563,7 +570,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
       now,
     );
 
-    const seasonCompleted = finalPosition >= 60;
+    const seasonCompleted = finalPosition >= 70;
     if (seasonCompleted) {
       await tx.execute({
         sql: "UPDATE seasons SET status = 'completed', winner_membership_id = ?, completed_at = ?, final_prize_status = 'pending' WHERE id = ? AND status = 'active'",
@@ -584,7 +591,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
           viewer.membershipId,
           viewer.membershipId,
           `Победа сезона — ${viewer.displayName}`,
-          `Клетка 60 достигнута раньше остальных. Финальный приз: ${rowString(season, "final_prize")}.`,
+          `Клетка 70 достигнута раньше остальных. Финальный приз: ${rowString(season, "final_prize")}.`,
           now,
         ],
       });
@@ -607,8 +614,8 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
   });
 
   const maxText = outcome.seasonCompleted
-    ? `🏆✨ **Победа сезона — ${viewer.displayName}!**\n\n👑 Клетка 60 достигнута раньше остальных.\n💛 Весь прайд встречает триумф у Вершины!`
-    : `🎲 **${viewer.displayName} делает новый ход — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🐾", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n💛 Ещё один след появился на общей тропе.`;
+    ? `🏆✨ **Победа сезона — ${viewer.displayName}!**\n\n👑 Клетка 70 достигнута раньше остальных.\n💛 Все герои встречают триумф у Замка!`
+    : `🎲 **${viewer.displayName} делает новый ход — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🧭", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n💛 Ещё один след появился на общей тропе.`;
   await sendGameNotification(viewer.roomId, maxText, `roll:${outcome.rollId}`);
   await Promise.all(outcome.unlockedAchievements.map((achievement) =>
     sendGameNotification(
@@ -620,7 +627,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
   return outcome;
 }
 
-export async function awardRolls(viewer: Viewer, membershipIds: string[], reason: string) {
+export async function awardRolls(viewer: Viewer, membershipIds: string[], reason: string, source: "sale" | "manual" = "sale") {
   if (!membershipIds.length) throw new HttpError(400, "Выберите хотя бы одного участника продажи.");
   const uniqueIds = [...new Set(membershipIds)];
   const nowDate = new Date();
@@ -629,11 +636,12 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
 
   await writeTransaction(async (tx) => {
     const seasonResult = await tx.execute({
-      sql: "SELECT id, ends_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
+      sql: "SELECT id, starts_at, ends_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
       args: [viewer.roomId],
     });
     const season = seasonResult.rows[0];
     if (!season || String(season.ends_at) <= now) throw new HttpError(409, "Нет активного сезона.");
+    if (String(season.starts_at) > now) throw new HttpError(409, "Сезон ещё не начался.");
     for (const membershipId of uniqueIds) {
       if (viewer.role === "manager" && membershipId === viewer.membershipId) {
         throw new HttpError(403, "Руководитель не может начислить бросок себе. Это может сделать владелец.");
@@ -652,12 +660,13 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
       await tx.execute({
         sql: `INSERT INTO roll_credits
           (id, season_id, membership_id, awarded_by_membership_id, source_type, reason, status, awarded_at, expires_at, paused_at, paused_remaining_ms)
-          VALUES (?, ?, ?, ?, 'sale', ?, 'available', ?, ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, 'available', ?, ?, ?, ?)`,
         args: [
           creditId,
           String(season.id),
           membershipId,
           viewer.membershipId,
+          source,
           reason,
           now,
           blocked ? null : new Date(nowDate.getTime() + ROLL_TTL_MS).toISOString(),
@@ -676,8 +685,8 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
         viewer.roomId,
         String(season.id),
         viewer.membershipId,
-        "В саванне появились новые шансы",
-        `🦁 ${viewer.displayName} открывает путь к новому ходу: ${awarded.map((item) => item.name).join(", ")}.`,
+        "В королевстве появились новые шансы",
+        `✨ ${viewer.displayName} открывает путь к новому ходу: ${awarded.map((item) => item.name).join(", ")}.`,
         JSON.stringify({ membershipIds: uniqueIds, reason }),
         now,
       ],
@@ -687,7 +696,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
   const deliveries = await Promise.all(awarded.map((item) =>
     sendGameNotification(
       viewer.roomId,
-      `🎲💛 **${item.name}, саванна дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 Если сейчас выполняется задание, время бережно остановится и продолжится после проверки.\n\nПусть кубик приведёт к сокровищу ✨`,
+      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 Если сейчас выполняется задание, время бережно остановится и продолжится после проверки.\n\nПусть кубик приведёт к сокровищу ✨`,
       `credit:${item.id}`,
     ),
   ));
@@ -698,7 +707,7 @@ export async function cancelRoll(viewer: Viewer, creditId: string, reason: strin
   const now = new Date().toISOString();
   return writeTransaction(async (tx) => {
     const creditResult = await tx.execute({
-      sql: `SELECT rc.id, rc.status, rc.membership_id, rc.season_id, u.display_name
+      sql: `SELECT rc.id, rc.status, rc.source_type, rc.membership_id, rc.season_id, u.display_name
         FROM roll_credits rc
         JOIN memberships m ON m.id = rc.membership_id
         JOIN users u ON u.id = m.user_id
@@ -755,7 +764,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
     });
     await tx.execute({
       sql: `UPDATE roll_credits
-        SET expires_at = datetime(?, '+' || CAST(COALESCE(paused_remaining_ms, ?) / 1000 AS INTEGER) || ' seconds'),
+        SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+' || CAST(COALESCE(paused_remaining_ms, ?) / 1000 AS INTEGER) || ' seconds'),
             paused_at = NULL, paused_remaining_ms = NULL
         WHERE season_id = ? AND membership_id = ? AND status = 'available' AND paused_at IS NOT NULL`,
       args: [now, ROLL_TTL_MS, String(assignment.season_id), String(assignment.membership_id)],

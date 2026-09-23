@@ -9,7 +9,7 @@ describe("MAX digest positions", () => {
       { displayName: "Мария", position: 0 },
     ]);
     expect(lines).toContain("👑 Анна — клетка **26**");
-    expect(lines).toContain("🐾 Елена — клетка **19**");
-    expect(lines).toContain("🐾 Мария — клетка **0**");
+    expect(lines).toContain("🧭 Елена — клетка **19**");
+    expect(lines).toContain("🧭 Мария — клетка **0**");
   });
 });

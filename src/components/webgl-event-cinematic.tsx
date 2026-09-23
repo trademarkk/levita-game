@@ -5,11 +5,11 @@ import { ArrowRight, X } from "lucide-react";
 import type { RollOutcome } from "@/lib/game";
 
 const COPY: Record<string, { eyebrow: string; title: string; symbol: string }> = {
-  treasure: { eyebrow: "Сокровище саванны", title: "Сундук открыт", symbol: "✦" },
-  trap: { eyebrow: "Испытание прайда", title: "Новое задание", symbol: "▤" },
+  treasure: { eyebrow: "Сокровище королевства", title: "Сундук открыт", symbol: "✦" },
+  trap: { eyebrow: "Испытание героев", title: "Новое задание", symbol: "▤" },
   setback: { eyebrow: "Препятствие на тропе", title: "Камнепад!", symbol: "◆" },
-  accelerate: { eyebrow: "Золотой ветер", title: "Саванна ускоряет шаг", symbol: "➶" },
-  surprise: { eyebrow: "Тайна саванны", title: "Случилось неожиданное", symbol: "?" },
+  accelerate: { eyebrow: "Золотой ветер", title: "История ускоряет шаг", symbol: "➶" },
+  surprise: { eyebrow: "Знаешь ли ты?", title: "Интересный факт", symbol: "?" },
   finish: { eyebrow: "Вершина пути", title: "Победа!", symbol: "♛" },
 };
 
@@ -49,29 +49,37 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
     void Promise.all([
       import("three"),
       import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
-    ]).then(([THREE, { RoundedBoxGeometry }]) => {
+      import("three/examples/jsm/environments/RoomEnvironment.js"),
+    ]).then(([THREE, { RoundedBoxGeometry }, { RoomEnvironment }]) => {
       if (cancelled || !mountRef.current) return;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
-      camera.position.set(0, .65, 8.2);
+      camera.position.set(outcome.cellType === "trap" ? .1 : 2.4, 1.75, 9);
       camera.lookAt(0, .25, 0);
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = .95;
+      const environmentScene = new RoomEnvironment();
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const environment = pmrem.fromScene(environmentScene, .04);
+      scene.environment = environment.texture;
+      scene.environmentIntensity = .65;
+      environmentScene.dispose();
+      pmrem.dispose();
       renderer.domElement.className = "event-webgl-canvas";
       mount.appendChild(renderer.domElement);
       mount.classList.add("webgl-ready");
 
-      scene.add(new THREE.HemisphereLight(0xfff4d3, 0x281c18, 2.8));
-      const key = new THREE.DirectionalLight(0xffdda0, 5.4);
+      scene.add(new THREE.HemisphereLight(0xfff4d3, 0x281c18, 1.3));
+      const key = new THREE.DirectionalLight(0xffdda0, 3);
       key.position.set(-4, 6, 5);
       key.castShadow = true;
       scene.add(key);
-      const rim = new THREE.PointLight(outcome.cellType === "trap" ? 0xb483ff : 0xffa83b, 24, 22, 2);
+      const rim = new THREE.PointLight(outcome.cellType === "trap" ? 0xb483ff : 0xffa83b, 10, 22, 2);
       rim.position.set(3.5, 2.8, -2.5);
       scene.add(rim);
 
@@ -90,12 +98,27 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
         const chest = new THREE.Group();
         chest.position.y = -.35;
         root.add(chest);
-        const base = new THREE.Mesh(new RoundedBoxGeometry(3.35, 1.28, 1.82, 6, .16), wood);
+        const base = new THREE.Mesh(new RoundedBoxGeometry(3.35, .22, 1.82, 6, .08), wood);
+        base.position.y = -.52;
         base.castShadow = true;
         chest.add(base);
-        const inner = new THREE.Mesh(new RoundedBoxGeometry(2.84, .86, 1.45, 5, .12), darkWood);
-        inner.position.y = .12;
+        const inner = new THREE.Mesh(new RoundedBoxGeometry(2.95, .1, 1.5, 5, .04), darkWood);
+        inner.position.y = -.35;
         chest.add(inner);
+        for (const z of [-.82,.82]) {
+          const wall = new THREE.Mesh(new RoundedBoxGeometry(3.35,1.1,.16,4,.06),wood);
+          wall.position.set(0,0,z); wall.castShadow=true; chest.add(wall);
+          for(let i=0;i<7;i++) {
+            const rivet=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),paleGold);
+            rivet.position.set(-1.45+i*.48,.43,z+Math.sign(z)*.1);chest.add(rivet);
+          }
+        }
+        for(const x of [-1.6,1.6]) {
+          const wall = new THREE.Mesh(new RoundedBoxGeometry(.16,1.1,1.6,4,.06),wood);
+          wall.position.x=x;chest.add(wall);
+          const handle=new THREE.Mesh(new THREE.TorusGeometry(.23,.045,10,30,Math.PI),gold);
+          handle.rotation.y=Math.PI/2;handle.position.set(x*1.06,0,0);chest.add(handle);
+        }
         for (const x of [-1.34, -.68, 0, .68, 1.34]) {
           const slat = new THREE.Mesh(new RoundedBoxGeometry(.055, 1.08, 1.86, 3, .025), darkWood);
           slat.position.set(x, -.06, 0);
@@ -152,7 +175,14 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
         const scrollRoot = new THREE.Group();
         scrollRoot.position.y = .08;
         root.add(scrollRoot);
-        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 2.28, 18, 18), parchment);
+        const paperGeometry = new THREE.PlaneGeometry(3.05, 2.28, 36, 48);
+        const paperPositions=paperGeometry.attributes.position;
+        for(let i=0;i<paperPositions.count;i++) {
+          const x=paperPositions.getX(i),y=paperPositions.getY(i);
+          paperPositions.setZ(i,.045*Math.sin(x*3+y*2)+Math.pow(Math.abs(y)/1.14,8)*.22);
+        }
+        paperGeometry.computeVertexNormals();
+        const sheet = new THREE.Mesh(paperGeometry, parchment);
         sheet.position.z = .08;
         sheet.castShadow = true;
         sheet.userData.sheet = true;
@@ -199,11 +229,14 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
         root.add(ledge);
         const rockColors = [0x68635f, 0x81756b, 0x4d4c4b, 0x9a745d];
         for (let index = 0; index < 9; index += 1) {
-          const geometry = new THREE.IcosahedronGeometry(.32 + (index % 4) * .1, 1);
+          const geometry = new THREE.IcosahedronGeometry(.32 + (index % 4) * .1, 2);
           const positions = geometry.attributes.position;
           for (let vertex = 0; vertex < positions.count; vertex += 1) {
-            const factor = .82 + ((vertex * 17 + index * 13) % 23) / 58;
-            positions.setXYZ(vertex, positions.getX(vertex) * factor, positions.getY(vertex) * (factor + .08), positions.getZ(vertex) * factor);
+            // Deform by coordinates, never by vertex index: non-indexed faces
+            // duplicate vertices and otherwise develop cracks and spikes.
+            const x=positions.getX(vertex), y=positions.getY(vertex), z=positions.getZ(vertex);
+            const factor=1 + .10*Math.sin(x*11+index)*Math.cos(z*9+y*7) + .06*Math.sin(y*15+z*8);
+            positions.setXYZ(vertex,x*factor,y*(factor+.08),z*factor*.86);
           }
           geometry.computeVertexNormals();
           const rock = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: rockColors[index % rockColors.length], roughness: .98, flatShading: true }));
@@ -236,6 +269,13 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
         }
         if (outcome.effectText.toLowerCase().includes("бросок")) {
           const bonusDie = new THREE.Mesh(new RoundedBoxGeometry(1.18, 1.18, 1.18, 6, .16), gold);
+          const dotMaterial=new THREE.MeshStandardMaterial({color:0x302149,roughness:.3});
+          const sides=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,-1),new THREE.Vector3(1,0,0),new THREE.Vector3(-1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,-1,0)];
+          const pips=[[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[-1,1],[1,-1],[1,1]],[[-1,-1],[-1,1],[0,0],[1,-1],[1,1]],[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]];
+          sides.forEach((normal,face)=>{
+            const group=new THREE.Group();group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);group.position.copy(normal.clone().multiplyScalar(.594));
+            pips[face].forEach(([x,y])=>{const pip=new THREE.Mesh(new THREE.CircleGeometry(.065,18),dotMaterial);pip.position.set(x*.25,y*.25,0);group.add(pip);});bonusDie.add(group);
+          });
           bonusDie.userData.bonusDie = true;
           bonusDie.castShadow = true;
           root.add(bonusDie);
@@ -267,17 +307,27 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
         pointShape.closePath();
         const pointGeometry = new THREE.ExtrudeGeometry(pointShape, { depth: .14, bevelEnabled: true, bevelSegments: 3, bevelSize: .045, bevelThickness: .045 });
         pointGeometry.center();
-        const pointHeights = [.86, 1.08, 1.28, 1.08, .86];
-        for (let index = 0; index < 5; index += 1) {
+        const pointHeights = [.86, 1.08, 1.28, 1.08, .86,1.08,1.28,1.08];
+        for (let index = 0; index < 8; index += 1) {
+          const angle=index/8*Math.PI*2;
           const point = new THREE.Mesh(pointGeometry.clone(), index === 2 ? paleGold : gold);
           point.scale.y = pointHeights[index];
-          point.position.set((index - 2) * .55, .38 + Math.abs(index - 2) * -.08, .05 - Math.abs(index - 2) * .06);
+          point.position.set(Math.sin(angle)*1.12,.33,Math.cos(angle)*1.12);
+          point.rotation.y=angle;
           point.castShadow = true;
           crown.add(point);
           const pearl = new THREE.Mesh(new THREE.SphereGeometry(.11 + (index === 2 ? .035 : 0), 20, 16), paleGold);
           pearl.position.set(point.position.x, 1.03 * pointHeights[index] + point.position.y - .15, point.position.z + .1);
           crown.add(pearl);
         }
+        // Curved royal arches, rather than a flat row of triangles.
+        for(let i=0;i<4;i++) {
+          const a=i*Math.PI/2;
+          const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.sin(a)*1.13,0,Math.cos(a)*1.13),new THREE.Vector3(Math.sin(a)*.85,.95,Math.cos(a)*.85),new THREE.Vector3(0,1.45,0)]);
+          crown.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.055,10,false),paleGold));
+        }
+        const summit=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),new THREE.MeshPhysicalMaterial({color:0xb2e6ff,metalness:.2,roughness:.04,clearcoat:1}));
+        summit.position.y=1.57;crown.add(summit);
         const jewelColors = [0x56c6c1, 0xd55358, 0x7b68c7, 0xd55358, 0x56c6c1];
         for (let index = 0; index < 5; index += 1) {
           const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(.16, 0), new THREE.MeshPhysicalMaterial({ color: jewelColors[index], emissive: jewelColors[index], emissiveIntensity: .48, roughness: .08, metalness: .2 }));
@@ -379,8 +429,9 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
             const bounceTime = Math.max(0, elapsed - data.delay - .72);
             const bounce = bounceTime > 0 ? Math.sin(bounceTime * 14) * Math.exp(-bounceTime * 5) * .18 : 0;
             object.position.y = data.startY + (data.endY - data.startY) * impact + bounce;
-            object.rotation.x = elapsed * (1.4 + data.index * .08);
-            object.rotation.z = elapsed * (.9 + data.index * .06);
+            const tumble=Math.min(elapsed,data.delay+1.2);
+            object.rotation.x = tumble * (1.4 + data.index * .08);
+            object.rotation.z = tumble * (.9 + data.index * .06);
           }
           if (object.userData.dust) {
             const data = object.userData.dust as { index: number; angle: number };
@@ -395,8 +446,8 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
             object.position.y = Math.sin(elapsed * 2.2 + index) * .18;
           }
           if (object.userData.bonusDie) {
-            object.rotation.x += .035;
-            object.rotation.y += .045;
+            object.rotation.x = elapsed * 1.2;
+            object.rotation.y = elapsed * 1.5;
             object.position.y = Math.sin(elapsed * 2.6) * .2;
           }
           if (object.userData.crown) {
@@ -433,6 +484,7 @@ export function WebglEventCinematic({ outcome, onContinue }: { outcome: RollOutc
       };
       frame = requestAnimationFrame(render);
       cleanup = () => {
+        environment.dispose();
         cancelAnimationFrame(frame);
         resizeObserver?.disconnect();
         scene.traverse((object) => {

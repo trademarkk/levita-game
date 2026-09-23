@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       const bucket = isUrgent ? "3h" : "24h";
       const text = isUrgent
         ? `⏳🔥 **${String(row.display_name)}, кубик ждёт последнего шанса!**\n\nДо сгорания осталось меньше **3 часов**. Загляни на карту и оставь новый след прямо сейчас 💛`
-        : `🌤️🎲 **${String(row.display_name)}, в саванне тебя ждёт бросок!**\n\nДо окончания срока осталось меньше суток. Возможно, впереди уже совсем близко сокровище ✨💛`;
+        : `🌤️🎲 **${String(row.display_name)}, в королевстве тебя ждёт бросок!**\n\nДо окончания срока осталось меньше суток. Возможно, впереди уже совсем близко сокровище ✨💛`;
       await sendGameNotification(String(row.room_id), text, `credit:${String(row.id)}:reminder:${bucket}`);
       processed += 1;
     }
