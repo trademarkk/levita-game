@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { hashPin } from "@/lib/crypto";
 import { applyDefaultRoomTemplate } from "@/lib/default-room-template";
 import { migrateAdventureSchema } from "@/lib/adventure-schema";
+import { migrateAvatarSchema } from "@/lib/avatar-schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -521,6 +522,7 @@ export async function ensureDatabase() {
       await client.executeMultiple(schemaSql);
       await migrateLegacySchema(client);
       await migrateAdventureSchema(client);
+      await migrateAvatarSchema(client);
       await seedInitialRoom(client);
       await migrateBrandIdentity(client);
       await migrateSingleRoomNotificationSettings(client);

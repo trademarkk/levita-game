@@ -21,6 +21,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Send,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -28,6 +29,8 @@ import {
 import { BrandMark } from "@/components/brand-mark";
 import { AdventureManager } from "@/components/adventure-manager";
 import { AvatarPortrait } from "@/components/avatar-portrait";
+import { PlayerAvatarPicker, avatarSubmission, type PlayerAvatarChoice } from "@/components/player-avatar-picker";
+import { avatarImageUrl } from "@/lib/avatar-upload";
 import { BoardCellEditor } from "@/components/board-cell-editor";
 import { LogoutButton } from "@/components/logout-button";
 import { avatars } from "@/lib/avatars";
@@ -73,11 +76,11 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const [pending, setPending] = useState("");
   const [notice, setNotice] = useState("");
   const [invite, setInvite] = useState<{ url: string; pin: string } | null>(null);
-  const [createdPlayer, setCreatedPlayer] = useState<{ roomUrl: string; pin: string; displayName: string } | null>(null);
+  const [createdPlayer, setCreatedPlayer] = useState<{ roomUrl: string; pin: string; displayName: string; membershipId?: string } | null>(null);
   const [resetPinResult, setResetPinResult] = useState<{ membershipId: string; displayName: string; pin: string } | null>(null);
   const [newPlayerName, setNewPlayerName] = useState("");
   const [newPlayerBranch, setNewPlayerBranch] = useState("");
-  const [newPlayerAvatar, setNewPlayerAvatar] = useState<string>(avatars[0].key);
+  const [newPlayerAvatar, setNewPlayerAvatar] = useState<PlayerAvatarChoice>(() => ({ mode: "existing", key: avatars.find(a => !initialState.members.some(m => s(m, "avatar_key") === a.key))?.key || avatars[0].key }));
   const [seasonDate, setSeasonDate] = useState(moscowDate(s(data.season, "ends_at")));
   const [seasonStart,setSeasonStart]=useState(moscowDate(s(data.season,"starts_at")));
   const [budgetDraft,setBudgetDraft]=useState(n(data.season,"gift_budget"));
@@ -113,22 +116,30 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const seasonActive = s(data.season, "status") === "active";
   const roomPath = `/room/${s(data.room, "slug")}`;
 
-  async function post(path: string, body: unknown, key: string) {
+  async function post(path: string, body: unknown, key: string, method = "POST") {
     setPending(key);
     setNotice("");
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const payload = await response.json();
-    setPending("");
-    if (!response.ok) {
-      setNotice(payload.error || "Действие не выполнено.");
+    try {
+      const multipart = body instanceof FormData;
+      const response = await fetch(path, {
+        method,
+        headers: multipart ? undefined : { "Content-Type": "application/json" },
+        body: multipart ? body : JSON.stringify(body),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setNotice(payload.error || "Действие не выполнено.");
+        return null;
+      }
+      // A failed list refresh must not hide a successfully created player's PIN.
+      try { await refresh(); } catch { /* The next refresh will update the list. */ }
+      return payload;
+    } catch {
+      setNotice("Не удалось связаться с сервером. Проверьте подключение и обновите список игроков перед повторной попыткой.");
       return null;
+    } finally {
+      setPending("");
     }
-    await refresh();
-    return payload;
   }
 
   async function award() {
@@ -180,15 +191,33 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   }
 
   async function createPlayer() {
+    setPending("create-player");
+    setNotice("");
+    let body: unknown = { displayName: newPlayerName, branch: newPlayerBranch || null, avatarKey: newPlayerAvatar.mode === "existing" ? newPlayerAvatar.key : "custom" };
+    if (newPlayerAvatar.mode === "upload") {
+      try {
+        const file = await avatarSubmission(newPlayerAvatar);
+        const form = new FormData();
+        form.set("displayName", newPlayerName);
+        form.set("branch", newPlayerBranch);
+        form.set("avatar", file);
+        body = form;
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Не удалось подготовить аватар.");
+        setPending("");
+        return;
+      }
+    }
     const result = await post(
       "/api/manager/player",
-      { displayName: newPlayerName, branch: newPlayerBranch || null, avatarKey: newPlayerAvatar },
+      body,
       "create-player",
     );
     if (result) {
-      setCreatedPlayer(result as { roomUrl: string; pin: string; displayName: string });
+      setCreatedPlayer(result as { roomUrl: string; pin: string; displayName: string; membershipId?: string });
       setNewPlayerName("");
       setNewPlayerBranch("");
+      setNewPlayerAvatar({ mode: "existing", key: avatars.find(a => !players.some(p => s(p, "avatar_key") === a.key) && (newPlayerAvatar.mode !== "existing" || a.key !== newPlayerAvatar.key))?.key || avatars[0].key });
       setNotice("Игрок создан. Передайте ему общую ссылку комнаты и личный PIN.");
     }
   }
@@ -200,6 +229,22 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
       setResetPinResult(result as { membershipId: string; displayName: string; pin: string });
       setNotice(`Для ${displayName} создан новый PIN. Передайте его игроку — старый PIN уже отключён.`);
     }
+  }
+
+  async function removePlayer(membershipId: string, displayName: string) {
+    if (!window.confirm(`Удалить игрока «${displayName}» из этой комнаты?\nВход и открытые сессии будут закрыты, неиспользованные броски отменены. История и полученные подарки сохранятся. Карта и настройки клеток не изменятся.`)) return;
+    const result = await post("/api/manager/player", { membershipId }, `remove-player-${membershipId}`, "DELETE");
+    if (!result) return;
+    // Apply a successful removal locally even if the follow-up refresh failed.
+    setData(current => ({ ...current,
+      members: current.members.filter(member => s(member, "membership_id") !== membershipId),
+      tasks: current.tasks.filter(task => s(task, "membership_id") !== membershipId),
+      credits: current.credits.filter(credit => s(credit, "membership_id") !== membershipId),
+    }));
+    setSelected(current => current.filter(id => id !== membershipId));
+    setResetPinResult(current => current?.membershipId === membershipId ? null : current);
+    setCreatedPlayer(current => current?.membershipId === membershipId ? null : current);
+    setNotice(`Игрок ${displayName} удалён из комнаты. Карта и настройки клеток сохранены.`);
   }
 
   async function saveNotifications() {
@@ -306,7 +351,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
                       disabled={selfBlocked}
                       onChange={(event) => setSelected((current) => event.target.checked ? [...current, id] : current.filter((item) => item !== id))}
                     />
-                    <AvatarPortrait className="leader-avatar" avatarKey={s(member, "avatar_key")} title={s(member, "display_name")} />
+                    <AvatarPortrait className="leader-avatar" avatarKey={s(member, "avatar_key")} avatarUrl={avatarImageUrl(s(member, "avatar_image_id"))} title={s(member, "display_name")} />
                     <span><b>{s(member, "display_name")}</b><small>{s(member, "branch") || "Без студии"} · клетка {n(member, "position")}</small></span>
                     {selfBlocked ? <em>себе нельзя</em> : <Check />}
                   </label>
@@ -339,20 +384,25 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
                 const displayName = s(member, "display_name");
                 return (
                   <article key={membershipId}>
-                    <AvatarPortrait className="leader-avatar" avatarKey={s(member, "avatar_key")} title={displayName} />
+                    <AvatarPortrait className="leader-avatar" avatarKey={s(member, "avatar_key")} avatarUrl={avatarImageUrl(s(member, "avatar_image_id"))} title={displayName} />
                     <div>
                       <b>{displayName}</b>
                       <small>{s(member, "branch") || "Без студии"} · клетка {n(member, "position")} · бросков {n(member, "available_rolls")}</small>
                     </div>
+                    <div className="player-access-actions">
                     <button
                       className="outline-button"
                       type="button"
-                      disabled={pending === `player-pin-${membershipId}`}
+                      disabled={Boolean(pending)}
                       onClick={() => resetPlayerPin(membershipId, displayName)}
                     >
                       {pending === `player-pin-${membershipId}` ? <LoaderCircle className="spin" /> : <KeyRound />}
                       Сменить PIN
                     </button>
+                    <button className="danger-icon" type="button" aria-label={`Удалить игрока ${displayName}`} title="Удалить игрока из комнаты" disabled={Boolean(pending)} onClick={() => removePlayer(membershipId, displayName)}>
+                      {pending === `remove-player-${membershipId}` ? <LoaderCircle className="spin" /> : <Trash2 />}
+                    </button>
+                    </div>
                   </article>
                 );
               }) : <div className="mini-empty">В комнате пока нет игроков</div>}
@@ -497,23 +547,8 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
             <input id="new-player-name" value={newPlayerName} onChange={(event) => setNewPlayerName(event.target.value)} placeholder="Например, Анна К." minLength={2} maxLength={60} />
             <label className="field-label" htmlFor="new-player-branch">Команда или студия — необязательно</label>
             <input id="new-player-branch" value={newPlayerBranch} onChange={(event) => setNewPlayerBranch(event.target.value)} placeholder="Например, Мачуги" maxLength={60} />
-            <span className="field-label">Игровой персонаж</span>
-            <div className="avatar-picker manager-avatar-picker">
-              {avatars.map((avatar) => (
-                <button
-                  key={avatar.key}
-                  type="button"
-                  title={avatar.name}
-                  disabled={players.some(player => s(player,"avatar_key") === avatar.key)}
-                  aria-label={avatar.name}
-                  aria-pressed={newPlayerAvatar === avatar.key}
-                  className={newPlayerAvatar === avatar.key ? "selected" : ""}
-                  style={{ "--avatar-color": avatar.color } as React.CSSProperties}
-                  onClick={() => setNewPlayerAvatar(avatar.key)}
-                ><AvatarPortrait avatarKey={avatar.key} /></button>
-              ))}
-            </div>
-            <button className="primary-button" type="button" onClick={createPlayer} disabled={newPlayerName.trim().length < 2 || pending === "create-player"}>
+            <PlayerAvatarPicker value={newPlayerAvatar} occupiedKeys={players.map(p => s(p, "avatar_key"))} onChange={setNewPlayerAvatar} disabled={pending === "create-player"} />
+            <button className="primary-button" type="button" onClick={createPlayer} disabled={newPlayerName.trim().length < 2 || pending === "create-player" || (newPlayerAvatar.mode === "upload" ? !newPlayerAvatar.image : players.some(p => s(p, "avatar_key") === newPlayerAvatar.key))}>
               {pending === "create-player" ? <LoaderCircle className="spin" /> : <Plus />} Создать игрока и PIN
             </button>
             {createdPlayer && (

@@ -14,6 +14,7 @@
     "test:multiroom": "node --conditions=react-server --import tsx scripts/multiroom-scenario-test.ts",
     "test:achievements": "node --conditions=react-server --import tsx scripts/achievement-scenario-test.ts",
     "test:adventure": "node --conditions=react-server --import tsx scripts/adventure-scenario-test.ts",
+    "test:avatars:http": "node --import tsx scripts/avatar-http-smoke.ts",
     "release:storybook": "node --import tsx scripts/prepare-storybook-release.ts",
     "max:preview": "node --use-system-ca --conditions=react-server --import tsx scripts/send-max-preview.ts",
     "notifications:smoke": "node --use-system-ca --conditions=react-server --import tsx scripts/send-notification-smoke.ts",
@@ -28,6 +29,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.4",
     "three": "^0.185.1",
     "undici": "^6.28.0",
     "zod": "^4.5.4"

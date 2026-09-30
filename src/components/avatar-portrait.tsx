@@ -2,10 +2,12 @@ import { getAvatar } from "@/lib/avatars";
 
 export function AvatarPortrait({
   avatarKey,
+  avatarUrl,
   className = "",
   title,
 }: {
   avatarKey: string;
+  avatarUrl?: string | null;
   className?: string;
   title?: string;
 }) {
@@ -17,12 +19,13 @@ export function AvatarPortrait({
       className={`avatar-portrait ${className}`.trim()}
       style={{
         "--avatar-color": avatar.color,
-        "--avatar-x": `${x}%`,
-        "--avatar-y": `${y}%`,
+        "--avatar-x": avatarUrl ? "50%" : `${x}%`,
+        "--avatar-y": avatarUrl ? "50%" : `${y}%`,
+        ...(avatarUrl ? { backgroundImage: `url("${avatarUrl}")`, backgroundSize: "cover" } : {}),
       } as React.CSSProperties}
       role="img"
-      aria-label={title || avatar.name}
-      title={title || avatar.name}
+      aria-label={title || (avatarUrl ? "Аватар игрока" : avatar.name)}
+      title={title || (avatarUrl ? "Аватар игрока" : avatar.name)}
     />
   );
 }

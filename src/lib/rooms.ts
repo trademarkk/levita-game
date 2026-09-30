@@ -8,6 +8,7 @@ import { applyDefaultRoomTemplate } from "@/lib/default-room-template";
 import { query, writeTransaction } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import type { Viewer } from "@/lib/types";
+import type { PreparedAvatar } from "@/lib/avatar-images";
 
 export type CreateRoomInput = {
   roomName: string;
@@ -155,7 +156,12 @@ export async function getPublicRoomBySlug(slug: string) {
 }
 
 export async function createRoomPlayer(viewer: Viewer, input: CreatePlayerInput) {
-  if (!avatars.some((avatar) => avatar.key === input.avatarKey)) throw new HttpError(400, "Выберите доступного персонажа.");
+  return createRoomPlayerWithAvatar(viewer, input);
+}
+
+export async function createRoomPlayerWithAvatar(viewer: Viewer, input: CreatePlayerInput, image?: PreparedAvatar) {
+  if (!["owner", "manager"].includes(viewer.role)) throw new HttpError(403, "Создавать игроков может руководитель комнаты.");
+  if (!image && !avatars.some((avatar) => avatar.key === input.avatarKey)) throw new HttpError(400, "Выберите доступного персонажа.");
   const now = new Date().toISOString();
   const userId = randomUUID();
   const membershipId = randomUUID();
@@ -176,15 +182,23 @@ export async function createRoomPlayer(viewer: Viewer, input: CreatePlayerInput)
     }
     const rawPin = await availableRoomPin(tx, viewer.roomId);
     const occupiedAvatar = await tx.execute({ sql: "SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.room_id=? AND m.is_active=1 AND u.avatar_key=? LIMIT 1", args: [viewer.roomId, input.avatarKey] });
-    if (occupiedAvatar.rows.length) throw new HttpError(409, "Этот герой уже выбран в комнате. Выберите свободного персонажа.");
+    if (!image && occupiedAvatar.rows.length) throw new HttpError(409, "Этот герой уже выбран в комнате. Выберите свободного персонажа.");
+    const avatarImageId = image ? randomUUID() : null;
+    if (image) {
+      await tx.execute({
+        sql: `INSERT INTO avatar_images (id, room_id, content, mime_type, byte_size, width, height, sha256, created_at)
+          VALUES (?, ?, ?, 'image/webp', ?, 512, 512, ?, ?)`,
+        args: [avatarImageId!, viewer.roomId, image.content, image.content.length, image.sha256, now],
+      });
+    }
     const pin = await hashPin(rawPin);
     await tx.execute({
       sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      args: [userId, input.displayName.trim(), input.avatarKey, pin.hash, pin.salt, now],
+      args: [userId, input.displayName.trim(), image ? "custom" : input.avatarKey, pin.hash, pin.salt, now],
     });
     await tx.execute({
-      sql: "INSERT INTO memberships (id, room_id, user_id, role, branch, joined_at) VALUES (?, ?, ?, 'player', ?, ?)",
-      args: [membershipId, viewer.roomId, userId, cleanOptional(input.branch), now],
+      sql: "INSERT INTO memberships (id, room_id, user_id, role, branch, joined_at, avatar_image_id) VALUES (?, ?, ?, 'player', ?, ?, ?)",
+      args: [membershipId, viewer.roomId, userId, cleanOptional(input.branch), now, avatarImageId],
     });
     const season = await tx.execute({
       sql: "SELECT id FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
@@ -219,6 +233,45 @@ export async function createRoomPlayer(viewer: Viewer, input: CreatePlayerInput)
       roomSlug: String(room.slug),
       roomName: String(room.name),
     };
+  });
+}
+
+/** Remove room access, not historical records or room-owned board configuration. */
+export async function removeRoomPlayer(viewer: Viewer, membershipId: string) {
+  if (!["owner", "manager"].includes(viewer.role)) throw new HttpError(403, "Удалять игроков может руководитель комнаты.");
+  const now = new Date().toISOString();
+  return writeTransaction(async (tx) => {
+    const actor = await tx.execute({
+      sql: "SELECT id FROM memberships WHERE id = ? AND room_id = ? AND user_id = ? AND is_active = 1 AND role IN ('owner','manager')",
+      args: [viewer.membershipId, viewer.roomId, viewer.userId],
+    });
+    if (!actor.rows.length) throw new HttpError(403, "Доступ руководителя больше не действует.");
+    const target = await tx.execute({
+      sql: `SELECT m.role, m.is_active, u.display_name FROM memberships m
+        JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.room_id = ? LIMIT 1`,
+      args: [membershipId, viewer.roomId],
+    });
+    const player = target.rows[0];
+    if (!player) throw new HttpError(404, "Игрок не найден в этой комнате.");
+    if (player.role !== "player" || membershipId === viewer.membershipId) {
+      throw new HttpError(400, "Можно удалить только игрока, не руководителя или наблюдателя.");
+    }
+    if (Number(player.is_active) === 0) return { ok: true, membershipId, displayName: String(player.display_name), alreadyRemoved: true };
+    await tx.execute({ sql: "UPDATE memberships SET is_active = 0 WHERE id = ? AND room_id = ?", args: [membershipId, viewer.roomId] });
+    await tx.execute({ sql: "UPDATE sessions SET revoked_at = ? WHERE membership_id = ? AND revoked_at IS NULL", args: [now, membershipId] });
+    await tx.execute({
+      sql: `UPDATE roll_credits SET status = 'cancelled', cancelled_at = ?, cancellation_reason = ?
+        WHERE membership_id = ? AND status = 'available'
+          AND season_id IN (SELECT id FROM seasons WHERE room_id = ?)`,
+      args: [now, "Игрок удалён из комнаты руководителем", membershipId, viewer.roomId],
+    });
+    await tx.execute({
+      sql: `INSERT INTO game_events (id, room_id, season_id, membership_id, actor_membership_id, type, title, body, created_at)
+        VALUES (?, ?, (SELECT id FROM seasons WHERE room_id = ? ORDER BY created_at DESC LIMIT 1), ?, ?, 'player_removed', ?, ?, ?)`,
+      args: [randomUUID(), viewer.roomId, viewer.roomId, membershipId, viewer.membershipId,
+        "Герой покинул комнату", `${String(player.display_name)}: доступ закрыт, неиспользованные броски отменены. История и полученные подарки сохранены.`, now],
+    });
+    return { ok: true, membershipId, displayName: String(player.display_name), alreadyRemoved: false };
   });
 }
 

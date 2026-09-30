@@ -14,6 +14,7 @@ function literal(value: unknown): string {
   if (typeof value === "string") return `'${value.replaceAll("'", "''")}'`;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   if (typeof value === "bigint") return String(value);
+  if (value instanceof ArrayBuffer) return `X'${Buffer.from(value).toString("hex")}'`;
   if (value instanceof Uint8Array) return `X'${Buffer.from(value).toString("hex")}'`;
   throw new Error(`Unsupported SQLite value in backup: ${typeof value}`);
 }

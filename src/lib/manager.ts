@@ -26,7 +26,7 @@ export async function getManagerState(viewer: Viewer) {
   const seasonId = String(season.id);
   const [members, tasks, rewards, finalPrizes, credits, catalog, invites, boardCells] = await Promise.all([
     query(
-      `SELECT m.id AS membership_id, m.role, m.branch, u.display_name, u.avatar_key,
+      `SELECT m.id AS membership_id, m.role, m.branch, u.display_name, u.avatar_key, m.avatar_image_id,
         COALESCE(sp.position, 0) AS position,
         SUM(CASE WHEN rc.status = 'available' THEN 1 ELSE 0 END) AS available_rolls
        FROM memberships m
@@ -34,7 +34,7 @@ export async function getManagerState(viewer: Viewer) {
        LEFT JOIN season_players sp ON sp.membership_id = m.id AND sp.season_id = ?
        LEFT JOIN roll_credits rc ON rc.membership_id = m.id AND rc.season_id = ?
        WHERE m.room_id = ? AND m.is_active = 1
-       GROUP BY m.id, m.role, m.branch, u.display_name, u.avatar_key, sp.position
+       GROUP BY m.id, m.role, m.branch, u.display_name, u.avatar_key, m.avatar_image_id, sp.position
        ORDER BY u.display_name`,
       [seasonId, seasonId, viewer.roomId],
     ),
@@ -44,7 +44,7 @@ export async function getManagerState(viewer: Viewer) {
        FROM task_assignments ta
        JOIN memberships m ON m.id = ta.membership_id
        JOIN users u ON u.id = m.user_id
-       WHERE ta.season_id = ? AND ta.status = 'pending'
+       WHERE ta.season_id = ? AND ta.status = 'pending' AND m.is_active = 1
        ORDER BY ta.assigned_at`,
       [seasonId],
     ),
@@ -75,7 +75,7 @@ export async function getManagerState(viewer: Viewer) {
        FROM roll_credits rc
        JOIN memberships m ON m.id = rc.membership_id
        JOIN users u ON u.id = m.user_id
-       WHERE rc.season_id = ? AND rc.status = 'available'
+       WHERE rc.season_id = ? AND rc.status = 'available' AND m.is_active = 1
        ORDER BY rc.awarded_at`,
       [seasonId],
     ),

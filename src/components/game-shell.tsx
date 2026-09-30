@@ -288,7 +288,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
             </section>
             <section className="sidebar-card player-action-card">
               <div className="sidebar-position">
-                <AvatarPortrait avatarKey={state.viewer.avatarKey} className="mini-avatar" />
+                <AvatarPortrait avatarKey={state.viewer.avatarKey} avatarUrl={state.viewer.avatarUrl} className="mini-avatar" />
                 <span><small>Твоя позиция</small><b>{visiblePosition} <i>/ 70</i></b></span>
               </div>
               <div className="sidebar-roll">
@@ -344,7 +344,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
                   return (
                     <div className={`leader-row ${player.membershipId === state.viewer.membershipId ? "is-me" : ""}`} key={player.membershipId}>
                       <b className="rank">{index + 1}</b>
-                      <AvatarPortrait avatarKey={player.avatarKey} className="leader-avatar" />
+                      <AvatarPortrait avatarKey={player.avatarKey} avatarUrl={player.avatarUrl} className="leader-avatar" />
                       <span className="leader-name"><b>{player.displayName}</b><small>{player.blocked ? "выполняет задание" : `${player.availableRolls} брос.`}</small></span>
                       <strong>{player.position}</strong>
                     </div>

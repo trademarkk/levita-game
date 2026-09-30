@@ -36,7 +36,7 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
       <div className="journey-hero">
         <div className="journey-identity">
           <div className={`journey-avatar cosmetic-tier-${me?.cosmeticTier || 0}`}>
-            <AvatarPortrait avatarKey={state.viewer.avatarKey} />
+            <AvatarPortrait avatarKey={state.viewer.avatarKey} avatarUrl={state.viewer.avatarUrl} />
             {(me?.cosmeticTier || 0) >= 3 && <span className="journey-crown">♛</span>}
           </div>
           <div>

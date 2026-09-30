@@ -126,7 +126,7 @@ export function GameBoard({
             >
               {player.cosmeticTier > 0 && <span className="token-trail" />}
               {player.membershipId === leaderId && <span className="token-crown" aria-label="Лидер на карте">♛</span>}
-              <AvatarPortrait avatarKey={player.avatarKey} title={player.displayName} />
+              <AvatarPortrait avatarKey={player.avatarKey} avatarUrl={player.avatarUrl} title={player.displayName} />
               <small>{player.displayName}</small>
             </div>
           );

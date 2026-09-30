@@ -105,7 +105,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
   const [playersResult, taskResult, rewardsResult, finalPrizesResult, eventsResult, reactionResult, activeRollsResult, configuredCells] = await Promise.all([
     query(
       `SELECT
-        m.id AS membership_id, m.role, u.display_name, u.avatar_key, sp.position,
+        m.id AS membership_id, m.role, u.display_name, u.avatar_key, m.avatar_image_id, sp.position,
         SUM(CASE WHEN rc.status = 'available' THEN 1 ELSE 0 END) AS available_rolls,
         MIN(CASE WHEN rc.status = 'available' AND rc.paused_at IS NULL THEN rc.expires_at END) AS next_expires,
         EXISTS(
@@ -126,7 +126,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
       JOIN users u ON u.id = m.user_id
       LEFT JOIN roll_credits rc ON rc.season_id = sp.season_id AND rc.membership_id = m.id
       WHERE sp.season_id = ?
-      GROUP BY m.id, m.role, u.display_name, u.avatar_key, sp.position, sp.season_id
+      GROUP BY m.id, m.role, u.display_name, u.avatar_key, m.avatar_image_id, sp.position, sp.season_id
       ORDER BY sp.position DESC, u.display_name ASC`,
       [seasonId],
     ),
@@ -237,6 +237,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
       membershipId: rowString(player, "membership_id"),
       displayName: rowString(player, "display_name"),
       avatarKey: rowString(player, "avatar_key"),
+      avatarUrl: player.avatar_image_id == null ? null : `/api/avatars/${encodeURIComponent(String(player.avatar_image_id))}`,
       role: roleOf(player),
       position: Number(player.position),
       availableRolls: Number(player.available_rolls),
@@ -344,6 +345,11 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
   if (!Number.isInteger(diceValue) || diceValue < 1 || diceValue > 6) throw new Error("Invalid dice value");
 
   const outcome = await writeTransaction(async (tx) => {
+    const activeMember = await tx.execute({
+      sql: "SELECT id FROM memberships WHERE id = ? AND room_id = ? AND user_id = ? AND is_active = 1",
+      args: [viewer.membershipId, viewer.roomId, viewer.userId],
+    });
+    if (!activeMember.rows.length) throw new HttpError(403, "Доступ к этой комнате закрыт.");
     const existingResult = await tx.execute({
       sql: `SELECT r.id AS roll_id, r.dice_value, r.start_position, r.base_position, r.final_position,
         r.cell_type, r.effect_text, s.winner_membership_id
@@ -752,7 +758,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
         JOIN memberships m ON m.id = ta.membership_id
         JOIN users u ON u.id = m.user_id
         JOIN seasons s ON s.id = ta.season_id
-        WHERE ta.id = ? AND s.room_id = ?`,
+        WHERE ta.id = ? AND s.room_id = ? AND m.is_active = 1`,
       args: [assignmentId, viewer.roomId],
     });
     const assignment = assignmentResult.rows[0];

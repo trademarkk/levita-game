@@ -33,7 +33,7 @@ export default async function Home() {
         </div>
         {viewer ? (
           <div className="return-card glass-panel">
-            <AvatarPortrait className="return-avatar" avatarKey={viewer.avatarKey} title={viewer.displayName} />
+            <AvatarPortrait className="return-avatar" avatarKey={viewer.avatarKey} avatarUrl={viewer.avatarUrl} title={viewer.displayName} />
             <p className="eyebrow">Твоя история продолжается</p>
             <h2>{viewer.displayName}</h2>
             <Link className="primary-button" href="/game">Открыть игровую доску <ArrowRight size={18} /></Link>

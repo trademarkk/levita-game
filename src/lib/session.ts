@@ -8,6 +8,7 @@ import { query } from "@/lib/db";
 import { randomToken, tokenHash } from "@/lib/crypto";
 import { HttpError } from "@/lib/http";
 import type { Role, Viewer } from "@/lib/types";
+import { avatarImageUrl } from "@/lib/avatar-upload";
 
 const SESSION_COOKIE = "golden_savanna_session";
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -52,6 +53,7 @@ async function readViewer(): Promise<Viewer | null> {
       u.id AS user_id,
       u.display_name,
       u.avatar_key,
+      m.avatar_image_id,
       m.id AS membership_id,
       m.room_id,
       m.role,
@@ -74,6 +76,7 @@ async function readViewer(): Promise<Viewer | null> {
     roomId: String(row.room_id),
     displayName: String(row.display_name),
     avatarKey: String(row.avatar_key),
+    avatarUrl: avatarImageUrl(row.avatar_image_id == null ? null : String(row.avatar_image_id)),
     role: String(row.role) as Role,
     branch: row.branch == null ? null : String(row.branch),
   };

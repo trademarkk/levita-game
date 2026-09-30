@@ -55,6 +55,7 @@ export type Viewer = {
   roomId: string;
   displayName: string;
   avatarKey: string;
+  avatarUrl?: string | null;
   branch: string | null;
   role: Role;
 };
@@ -83,6 +84,7 @@ export type GameState = {
     membershipId: string;
     displayName: string;
     avatarKey: string;
+    avatarUrl?: string | null;
     role: Role;
     position: number;
     availableRolls: number;
