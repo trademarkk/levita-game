@@ -4,6 +4,7 @@ import { query, writeTransaction } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { sendGameNotification } from "@/lib/notifications";
 import type { Viewer } from "@/lib/types";
+import { syncRollCreditTimers } from "@/lib/roll-credit-timers";
 
 function assertManager(viewer: Viewer) {
   if (!["owner", "manager"].includes(viewer.role)) throw new HttpError(403, "Нужен доступ руководителя.");
@@ -32,7 +33,9 @@ export async function updateVillain(viewer: Viewer, action: "target" | "defeat",
       return { changed: true, seasonId: String(season.id), target: target! };
     }
     if (season.villain_defeated_at) return { changed: false, seasonId: String(season.id), target: Number(season.villain_target) };
+    await syncRollCreditTimers(tx, String(season.id), now);
     await tx.execute({ sql: "UPDATE seasons SET villain_defeated_at=?, villain_defeated_by=? WHERE id=?", args: [now, viewer.membershipId, String(season.id)] });
+    await syncRollCreditTimers(tx, String(season.id), now);
     await tx.execute({ sql: `INSERT INTO game_events (id,room_id,season_id,actor_membership_id,type,title,body,created_at)
       VALUES (?,?,?,?, 'villain_defeated', 'Чары Малефисенты разрушены!', ?,?)`, args: [randomUUID(), viewer.roomId, String(season.id), viewer.membershipId, "Руководитель подтвердил дневную выручку. Дорога за клетку 34 открыта всем героям!", now] });
     return { changed: true, seasonId: String(season.id), target: Number(season.villain_target) };

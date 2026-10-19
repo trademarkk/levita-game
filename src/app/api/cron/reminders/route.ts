@@ -1,6 +1,7 @@
 import { apiError } from "@/lib/http";
 import { assertCron } from "@/lib/cron";
-import { query } from "@/lib/db";
+import { query, writeTransaction } from "@/lib/db";
+import { syncRollCreditTimers } from "@/lib/roll-credit-timers";
 import { sendGameNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,10 @@ export async function GET(request: Request) {
   try {
     assertCron(request);
     const now = Date.now();
+    await writeTransaction(async tx => {
+      const seasons = await tx.execute("SELECT id FROM seasons WHERE status='active'");
+      for (const season of seasons.rows) await syncRollCreditTimers(tx, String(season.id), new Date(now).toISOString());
+    });
     const result = await query(
       `SELECT rc.id, rc.expires_at, u.display_name, m.room_id
        FROM roll_credits rc

@@ -100,6 +100,7 @@ export type GameState = {
       id: string;
       expiresAt: string | null;
       paused: boolean;
+      remainingMs?: number | null;
     }>;
   };
   myPendingTask: null | {

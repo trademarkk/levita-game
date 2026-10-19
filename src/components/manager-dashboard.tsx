@@ -45,6 +45,7 @@ type ManagerState = {
   rewards: Raw[];
   finalPrizes: Raw[];
   credits: Raw[];
+  expiredCredits?: Raw[];
   catalog: Raw[];
   invites: Raw[];
   boardCells: ManagedBoardCell[];
@@ -54,6 +55,14 @@ type ManagerTab = "players" | "board" | "tasks" | "rewards" | "access";
 
 function s(row: Raw, key: string) { return String(row[key] ?? ""); }
 function n(row: Raw, key: string) { return Number(row[key] ?? 0); }
+function restorationUnavailable(credit: Raw, season: Raw, viewer: Viewer) {
+  if (credit.restored_at) return "Уже восстановлен";
+  if (credit.source_type === "restored") return "Повторное восстановление недоступно";
+  if (credit.is_active === 0 || credit.member_role === "observer") return "Игрок больше не участвует";
+  if (season.status !== "active") return "Сезон завершён";
+  if (viewer.role === "manager" && s(credit, "membership_id") === viewer.membershipId) return "Себе может восстановить только владелец";
+  return null;
+}
 function rewardLabel(row: Raw) {
   const name = s(row, "name_snapshot");
   return /\d[\d\s\u00a0\u202f]*\s*₽/.test(name) ? name : `${name} · ${n(row, "value").toLocaleString("ru-RU")} ₽`;
@@ -71,6 +80,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const [data, setData] = useState(initialState);
   const [tab, setTab] = useState<ManagerTab>("players");
   const [selected, setSelected] = useState<string[]>([]);
+  const [expiredPlayerId, setExpiredPlayerId] = useState("");
   const [reason, setReason] = useState("Продажа абонемента или подписки");
   const [awardSource, setAwardSource] = useState<"sale" | "manual">("sale");
   const [pending, setPending] = useState("");
@@ -168,7 +178,16 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   async function approveTask(assignmentId: string) {
     const proofNote = window.prompt("Комментарий к проверке (можно оставить пустым):", "Проверено руководителем") ?? "";
     const result = await post("/api/manager/task", { assignmentId, proofNote }, assignmentId);
-    if (result) setNotice("Задание принято, таймеры бросков игрока снова идут.");
+    if (result) setNotice("Задание принято. Если игрок ждёт на клетке 34, таймеры останутся на паузе до победы над Малефисентой.");
+  }
+
+  async function restoreCredit(creditId: string, displayName: string) {
+    if (!window.confirm(`Восстановить сгоревший бросок игрока «${displayName}»? Он получит один бросок на 72 часа. На время задания или ожидания Малефисенты на клетке 34 таймер будет на паузе. Сообщения в чаты не отправляются.`)) return;
+    const result = await post("/api/manager/restore-roll", { creditId }, `restore-${creditId}`);
+    if (result) {
+      setData(current => ({ ...current, expiredCredits: current.expiredCredits?.map(credit => s(credit, "id") === creditId ? { ...credit, restored_at: result.restoredAt } : credit) }));
+      setNotice(result.alreadyRestored ? "Этот бросок уже восстановлен. Дополнительный не начислялся." : "Бросок восстановлен на 72 часа. Сообщения в MAX и Telegram не отправлялись.");
+    }
   }
 
   async function issue(grantId: string) {
@@ -369,10 +388,37 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
             <div className="data-list">
               {data.credits.length ? data.credits.map((credit) => (
                 <article key={s(credit, "id")}>
-                  <div><b>{s(credit, "display_name")}</b><p>{s(credit, "reason")}</p><small>{credit.paused_at ? "Таймер на паузе — активно задание" : `до ${new Date(s(credit, "expires_at")).toLocaleString("ru-RU")}`}</small></div>
+                  <div><b>{s(credit, "display_name")}</b><p>{s(credit, "reason")}</p><small>{credit.paused_at ? (credit.waiting_for_villain ? "Пауза — ждём победы над Малефисентой" : "Пауза — активно задание") : `до ${new Date(s(credit, "expires_at")).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`}</small></div>
                   <button className="danger-icon" title="Отменить ошибочное начисление" onClick={() => cancelCredit(s(credit, "id"))}><X /></button>
                 </article>
               )) : <div className="mini-empty">Нет ожидающих бросков</div>}
+            </div>
+          </section>
+          <section className="manager-card">
+            <div className="section-heading"><div><p className="eyebrow">История текущего сезона</p><h2>Сгоревшие броски ({data.expiredCredits?.length || 0})</h2></div><Dice5 /></div>
+            <p>Только броски с истёкшим сроком. Использованные, отменённые и аннулированные при завершении сезона сюда не входят. Даты — по Москве.</p>
+            <p>В действующем сезоне каждый исходный бросок можно восстановить один раз на 72 часа без сообщений в чаты. История сгорания сохраняется.</p>
+            <label className="field-label" htmlFor="expired-player">Проверить игрока</label>
+            <select id="expired-player" value={expiredPlayerId} onChange={event => setExpiredPlayerId(event.target.value)}>
+              <option value="">Все игроки</option>
+              {Array.from(new Map((data.expiredCredits || []).map(credit => [s(credit, "membership_id"), s(credit, "display_name")])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <div className="data-list">
+              {(data.expiredCredits || []).filter(credit => !expiredPlayerId || s(credit, "membership_id") === expiredPlayerId).map(credit => (
+                <article key={s(credit, "id")}>
+                  <div><b>{s(credit, "display_name")}</b><p>{s(credit, "reason")}</p>
+                    <small>Начислен: {new Date(s(credit, "awarded_at")).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })} · Сгорел: {s(credit, "expired_at") ? new Date(s(credit, "expired_at")).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) : "дата не сохранена"}</small>
+                  </div>
+                  <button className="outline-button" aria-label={`Восстановить бросок ${s(credit, "display_name")} от ${s(credit, "awarded_at")}`}
+                    disabled={Boolean(pending) || Boolean(restorationUnavailable(credit, data.season, viewer))}
+                    title={restorationUnavailable(credit, data.season, viewer) || "Восстановить без уведомлений в чаты"}
+                    onClick={() => restoreCredit(s(credit, "id"), s(credit, "display_name"))}>
+                    {pending === `restore-${s(credit, "id")}` ? <LoaderCircle className="spin" /> : <RotateCcw />}
+                    {restorationUnavailable(credit, data.season, viewer) || "Восстановить"}
+                  </button>
+                </article>
+              ))}
+              {!(data.expiredCredits || []).some(credit => !expiredPlayerId || s(credit, "membership_id") === expiredPlayerId) && <div className="mini-empty">Сгоревших бросков нет</div>}
             </div>
           </section>
           <section className="manager-card player-access-card">

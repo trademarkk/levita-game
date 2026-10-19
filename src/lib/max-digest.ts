@@ -1,6 +1,7 @@
 import "server-only";
 
-import { query } from "@/lib/db";
+import { query, writeTransaction } from "@/lib/db";
+import { syncRollCreditTimers } from "@/lib/roll-credit-timers";
 import { sendGameNotification } from "@/lib/notifications";
 import { getDailyDigestWindow } from "@/lib/max-digest-window";
 import { digestPositionLines } from "@/lib/max-digest-copy";
@@ -24,6 +25,7 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
   let processed = 0;
   for (const season of seasons.rows) {
     const seasonId = String(season.id);
+    await writeTransaction(tx => syncRollCreditTimers(tx, seasonId, now.toISOString()));
     const [sales, rolls, tasks, achievements, expiring, leader, positions] = await Promise.all([
       query(
         `SELECT COUNT(*) AS count FROM roll_credits

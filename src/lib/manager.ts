@@ -6,6 +6,7 @@ import { hashPin, randomToken, tokenHash, verifyPin } from "@/lib/crypto";
 import { query, writeTransaction } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { sendGameNotification } from "@/lib/notifications";
+import { syncRollCreditTimers } from "@/lib/roll-credit-timers";
 import type { CellType, Viewer, Role, TaskAchievementTag } from "@/lib/types";
 
 export async function getManagerState(viewer: Viewer) {
@@ -24,7 +25,8 @@ export async function getManagerState(viewer: Viewer) {
   const season = seasonResult.rows[0];
   if (!season) throw new HttpError(404, "Сезон не найден.");
   const seasonId = String(season.id);
-  const [members, tasks, rewards, finalPrizes, credits, catalog, invites, boardCells] = await Promise.all([
+  await writeTransaction(tx => syncRollCreditTimers(tx, seasonId, new Date().toISOString()));
+  const [members, tasks, rewards, finalPrizes, credits, catalog, invites, boardCells, expiredCredits] = await Promise.all([
     query(
       `SELECT m.id AS membership_id, m.role, m.branch, u.display_name, u.avatar_key, m.avatar_image_id,
         COALESCE(sp.position, 0) AS position,
@@ -71,10 +73,13 @@ export async function getManagerState(viewer: Viewer) {
     ),
     query(
       `SELECT rc.id, rc.membership_id, rc.reason, rc.awarded_at, rc.expires_at, rc.paused_at,
-        u.display_name
+        rc.paused_remaining_ms, u.display_name,
+        (s.villain_defeated_at IS NULL AND sp.position>=34) AS waiting_for_villain
        FROM roll_credits rc
        JOIN memberships m ON m.id = rc.membership_id
        JOIN users u ON u.id = m.user_id
+       JOIN seasons s ON s.id=rc.season_id
+       JOIN season_players sp ON sp.season_id=rc.season_id AND sp.membership_id=rc.membership_id
        WHERE rc.season_id = ? AND rc.status = 'available' AND m.is_active = 1
        ORDER BY rc.awarded_at`,
       [seasonId],
@@ -94,6 +99,17 @@ export async function getManagerState(viewer: Viewer) {
       [viewer.roomId],
     ),
     loadRoomBoardCells(viewer.roomId),
+    query(
+      `SELECT rc.id, rc.membership_id, rc.reason, rc.source_type, rc.awarded_at,
+        COALESCE(rc.expired_at,rc.expires_at) AS expired_at, u.display_name, m.is_active, m.role AS member_role,
+        (SELECT ge.created_at FROM game_events ge WHERE ge.room_id=m.room_id AND ge.season_id=rc.season_id
+          AND ge.type='roll_restored' AND json_extract(ge.metadata_json,'$.originalCreditId')=rc.id LIMIT 1) AS restored_at
+       FROM roll_credits rc JOIN memberships m ON m.id=rc.membership_id
+       JOIN users u ON u.id=m.user_id
+       WHERE rc.season_id=? AND m.room_id=? AND rc.status='expired'
+       ORDER BY COALESCE(rc.expired_at,rc.expires_at) DESC, rc.id`,
+      [seasonId, viewer.roomId],
+    ),
   ]);
 
   const map = (rows: typeof members.rows) => rows.map((row) => Object.fromEntries(Object.entries(row)));
@@ -105,6 +121,7 @@ export async function getManagerState(viewer: Viewer) {
     rewards: map(rewards.rows),
     finalPrizes: map(finalPrizes.rows),
     credits: map(credits.rows),
+    expiredCredits: map(expiredCredits.rows),
     catalog: map(catalog.rows),
     invites: map(invites.rows),
     boardCells,

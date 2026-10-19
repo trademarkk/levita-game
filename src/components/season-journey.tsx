@@ -8,8 +8,11 @@ import { AvatarPortrait } from "@/components/avatar-portrait";
 import { AchievementEmblem } from "@/components/achievement-emblem";
 import type { GameState } from "@/lib/types";
 
-function rollDeadline(expiresAt: string | null, paused: boolean, now: number) {
-  if (paused || !expiresAt) return "Таймер на паузе до выполнения задания";
+function rollDeadline(expiresAt: string | null, paused: boolean, now: number, atVillain: boolean, remainingMs?: number | null) {
+  if (paused || !expiresAt) {
+    const saved = remainingMs == null ? "" : ` · сохранено ${Math.floor(remainingMs / 3_600_000)} ч ${Math.floor(remainingMs % 3_600_000 / 60_000)} мин`;
+    return (atVillain ? "Пауза до победы над Малефисентой" : "Пауза до выполнения задания") + saved;
+  }
   const remaining = new Date(expiresAt).getTime() - now;
   if (remaining <= 0) return "Срок истекает";
   const hours = Math.floor(remaining / 3_600_000);
@@ -24,6 +27,7 @@ function unlockedDate(value: string | null) {
 
 export function SeasonJourney({ state, now }: { state: GameState; now: number }) {
   const me = state.players.find((player) => player.membershipId === state.viewer.membershipId);
+  const atVillain = !state.season.villainDefeatedAt && (me?.position || 0) >= 34;
   const nearest = state.myJourney.nearestAchievementKeys
     .map((key) => state.myJourney.achievements.find((achievement) => achievement.key === key))
     .filter((achievement) => achievement != null);
@@ -80,7 +84,7 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
             {state.myJourney.activeRolls.length ? state.myJourney.activeRolls.map((roll, index) => (
               <article className={roll.paused ? "paused" : ""} key={roll.id}>
                 <span><Dice5 /></span>
-                <div><b>Бросок №{index + 1}</b><small>{rollDeadline(roll.expiresAt, roll.paused, now)}</small></div>
+                <div><b>Бросок №{index + 1}</b><small>{rollDeadline(roll.expiresAt, roll.paused, now, atVillain, roll.remainingMs)}</small></div>
                 {roll.paused ? <LockKeyhole /> : <Clock3 />}
               </article>
             )) : <div className="journey-empty"><Dice5 /><p>Новых бросков пока нет. Следующий появится после зачтённой продажи.</p></div>}

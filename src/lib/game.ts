@@ -15,6 +15,7 @@ import { query, writeTransaction } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { sendGameNotification } from "@/lib/notifications";
 import { calculateBasePosition, calculateFinalPosition, ROLL_TTL_MS } from "@/lib/roll-rules";
+import { syncRollCreditTimers } from "@/lib/roll-credit-timers";
 import type { GameState, Role, Viewer } from "@/lib/types";
 
 type Row = Record<string, unknown>;
@@ -94,13 +95,10 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
   if (!season) throw new HttpError(404, "Сезон ещё не создан.");
   const seasonId = String(season.id);
   const now = new Date().toISOString();
-  await query(
-    "UPDATE roll_credits SET status = 'expired', expired_at = COALESCE(expired_at, expires_at, ?) WHERE season_id = ? AND status = 'available' AND paused_at IS NULL AND expires_at <= ?",
-    [now, seasonId, now],
-  );
-  const journey = await writeTransaction((tx) =>
-    syncPlayerAchievements(tx, seasonId, viewer.membershipId, now),
-  );
+  const journey = await writeTransaction(async (tx) => {
+    await syncRollCreditTimers(tx, seasonId, now);
+    return syncPlayerAchievements(tx, seasonId, viewer.membershipId, now);
+  });
 
   const [playersResult, taskResult, rewardsResult, finalPrizesResult, eventsResult, reactionResult, activeRollsResult, configuredCells] = await Promise.all([
     query(
@@ -155,7 +153,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
     query(
       `SELECT ge.id, ge.type, ge.title, ge.body, ge.created_at
        FROM game_events ge
-       WHERE ge.room_id = ? AND ge.season_id = ?
+       WHERE ge.room_id = ? AND ge.season_id = ? AND ge.type <> 'roll_restored'
        ORDER BY ge.created_at DESC LIMIT 30`,
       [viewer.roomId, seasonId],
     ),
@@ -169,7 +167,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
       [viewer.membershipId, viewer.roomId],
     ),
     query(
-      `SELECT id, expires_at, paused_at FROM roll_credits
+      `SELECT id, expires_at, paused_at, paused_remaining_ms FROM roll_credits
        WHERE season_id = ? AND membership_id = ? AND status = 'available'
        ORDER BY awarded_at`,
       [seasonId, viewer.membershipId],
@@ -253,6 +251,7 @@ export async function getGameState(viewer: Viewer): Promise<GameState> {
         id: rowString(roll, "id"),
         expiresAt: roll.expires_at == null ? null : String(roll.expires_at),
         paused: roll.paused_at != null,
+        remainingMs: roll.paused_remaining_ms == null ? null : Number(roll.paused_remaining_ms),
       })),
     },
     myPendingTask: task
@@ -394,10 +393,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     });
     if (taskResult.rows.length) throw new HttpError(409, "Сначала выполни активное задание.");
 
-    await tx.execute({
-      sql: "UPDATE roll_credits SET status = 'expired', expired_at = COALESCE(expired_at, expires_at, ?) WHERE season_id = ? AND membership_id = ? AND status = 'available' AND paused_at IS NULL AND expires_at <= ?",
-      args: [now, seasonId, viewer.membershipId, now],
-    });
+    await syncRollCreditTimers(tx, seasonId, now, viewer.membershipId);
     const creditResult = await tx.execute({
       sql: `SELECT id FROM roll_credits
             WHERE season_id = ? AND membership_id = ? AND status = 'available'
@@ -468,12 +464,6 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
           now,
         ],
       });
-      await tx.execute({
-        sql: `UPDATE roll_credits
-          SET paused_at = ?, paused_remaining_ms = MAX(0, CAST((julianday(expires_at) - julianday(?)) * 86400000 AS INTEGER)), expires_at = NULL
-          WHERE season_id = ? AND membership_id = ? AND status = 'available' AND paused_at IS NULL`,
-        args: [now, now, seasonId, viewer.membershipId],
-      });
     } else if (cell.type === "treasure") {
       const reward = await pickReward(tx, viewer.roomId, seasonId, cell.rewardCatalogId);
       if (reward) {
@@ -516,6 +506,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
       sql: "UPDATE season_players SET position = ? WHERE season_id = ? AND membership_id = ?",
       args: [finalPosition, seasonId, viewer.membershipId],
     });
+    await syncRollCreditTimers(tx, seasonId, now, viewer.membershipId);
     const rollId = randomUUID();
     await tx.execute({
       sql: `INSERT INTO rolls
@@ -642,7 +633,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
 
   await writeTransaction(async (tx) => {
     const seasonResult = await tx.execute({
-      sql: "SELECT id, starts_at, ends_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
+      sql: "SELECT id, starts_at, ends_at, villain_defeated_at FROM seasons WHERE room_id = ? AND status = 'active' LIMIT 1",
       args: [viewer.roomId],
     });
     const season = seasonResult.rows[0];
@@ -654,15 +645,17 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
       }
       const targetResult = await tx.execute({
         sql: `SELECT m.id, m.role, u.display_name,
-          EXISTS(SELECT 1 FROM task_assignments ta WHERE ta.season_id = ? AND ta.membership_id = m.id AND ta.status = 'pending') AS blocked
+          (EXISTS(SELECT 1 FROM task_assignments ta WHERE ta.season_id = ? AND ta.membership_id = m.id AND ta.status = 'pending')
+            OR (? IS NULL AND EXISTS(SELECT 1 FROM season_players sp WHERE sp.season_id=? AND sp.membership_id=m.id AND sp.position>=?))) AS blocked
           FROM memberships m JOIN users u ON u.id = m.user_id
           WHERE m.id = ? AND m.room_id = ? AND m.is_active = 1`,
-        args: [String(season.id), membershipId, viewer.roomId],
+        args: [String(season.id), season.villain_defeated_at ?? null, String(season.id), VILLAIN_STOP, membershipId, viewer.roomId],
       });
       const target = targetResult.rows[0];
       if (!target || String(target.role) === "observer") throw new HttpError(404, "Игрок не найден.");
       const creditId = randomUUID();
       const blocked = Boolean(target.blocked);
+      await syncRollCreditTimers(tx, String(season.id), now, membershipId);
       await tx.execute({
         sql: `INSERT INTO roll_credits
           (id, season_id, membership_id, awarded_by_membership_id, source_type, reason, status, awarded_at, expires_at, paused_at, paused_remaining_ms)
@@ -702,7 +695,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
   const deliveries = await Promise.all(awarded.map((item) =>
     sendGameNotification(
       viewer.roomId,
-      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 Если сейчас выполняется задание, время бережно остановится и продолжится после проверки.\n\nПусть кубик приведёт к сокровищу ✨`,
+      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 На время задания и ожидания победы над Малефисентой на клетке 34 таймер бережно останавливается.\n\nПусть кубик приведёт к сокровищу ✨`,
       `credit:${item.id}`,
     ),
   ));
@@ -768,13 +761,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
       sql: `UPDATE task_assignments SET status = 'completed', completed_at = ?, approved_by_membership_id = ?, proof_note = ? WHERE id = ? AND status = 'pending'`,
       args: [now, viewer.membershipId, proofNote || null, assignmentId],
     });
-    await tx.execute({
-      sql: `UPDATE roll_credits
-        SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+' || CAST(COALESCE(paused_remaining_ms, ?) / 1000 AS INTEGER) || ' seconds'),
-            paused_at = NULL, paused_remaining_ms = NULL
-        WHERE season_id = ? AND membership_id = ? AND status = 'available' AND paused_at IS NOT NULL`,
-      args: [now, ROLL_TTL_MS, String(assignment.season_id), String(assignment.membership_id)],
-    });
+    await syncRollCreditTimers(tx, String(assignment.season_id), now, String(assignment.membership_id));
     await tx.execute({
       sql: `INSERT INTO game_events
         (id, room_id, season_id, membership_id, actor_membership_id, type, title, body, created_at)
@@ -786,7 +773,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
         String(assignment.membership_id),
         viewer.membershipId,
         "Задание выполнено",
-        `${String(assignment.display_name)}: задание «${String(assignment.title_snapshot)}» выполнено, путь снова открыт.`,
+        `${String(assignment.display_name)}: задание «${String(assignment.title_snapshot)}» выполнено и подтверждено руководителем.`,
         now,
       ],
     });
@@ -802,7 +789,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
       newlyUnlocked: achievementResult.newlyUnlocked,
     };
   });
-  await sendGameNotification(viewer.roomId, `✅💛 **${result.name} проходит испытание!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n🌿 Путь снова открыт, а таймеры бросков продолжают движение.`, `task:${assignmentId}:complete`);
+  await sendGameNotification(viewer.roomId, `✅💛 **${result.name} проходит испытание!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n🌿 Таймеры продолжат движение, если путь открыт. На клетке 34 до победы над Малефисентой они остаются на паузе.`, `task:${assignmentId}:complete`);
   await Promise.all(result.newlyUnlocked.map((achievement) =>
     sendGameNotification(
       viewer.roomId,
