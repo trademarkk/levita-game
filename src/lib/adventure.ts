@@ -41,6 +41,6 @@ export async function updateVillain(viewer: Viewer, action: "target" | "defeat",
     return { changed: true, seasonId: String(season.id), target: Number(season.villain_target) };
   });
   if (action === "defeat" && result.changed) await sendGameNotification(viewer.roomId,
-    `✨🏰 **Чары Волан-де-Морта разрушены!**\n\nГерои, руководитель подтвердил достижение дневной цели — **${result.target.toLocaleString("ru-RU")} ₽**.\n💜 Тёмные чары рассеиваются: проход после клетки 34 открыт для каждого!\n💛 Замок ждёт вашу историю.`, `villain:${result.seasonId}`);
+    `✨🏰 **Чары Волан-де-Морта разрушены!**\n\nГерои, руководитель подтвердил достижение дневной цели — **${result.target.toLocaleString("ru-RU")} ₽**.\n💜 Тёмные чары рассеиваются: проход после клетки 34 открыт для каждого!\n🗺 Карта Мародёров снова показывает свободный путь. Вперёд, к новогоднему пиру!`, `villain:${result.seasonId}`);
   return result;
 }

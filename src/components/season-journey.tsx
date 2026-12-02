@@ -94,7 +94,7 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
 
       <section className="journey-panel artifact-collection">
         <p className="eyebrow">Семь глав зимнего Хогвартса</p><h2>Коллекция артефактов</h2>
-        <p>Открываются вместе с титулом главы. Украшают твою историю, но не дают преимущества или денежных наград.</p>
+        <p>Открываются вместе с титулом главы. Пополняют коллекцию волшебника. Это памятные украшения без игровых преимуществ и денежных наград.</p>
         <div className="artifact-grid">{artifacts.map((artifact,index) => {
           const unlocked = state.myJourney.achievements.some(a => a.key === artifact.achievement && a.unlocked);
           return <article key={artifact.achievement} className={unlocked ? "unlocked" : "locked"} style={{ "--artifact-color": artifact.color } as React.CSSProperties}><ArtifactPortrait index={index}/><h3>{artifact.name}</h3><p>{unlocked ? artifact.story : `Достичь клетки ${artifact.at}`}</p><small>{unlocked ? "В коллекции" : "Ещё не открыт"}</small></article>;

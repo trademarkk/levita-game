@@ -173,7 +173,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
     const cancellationReason = window.prompt("Укажите причину отмены начисления:", "Ошибочное начисление");
     if (!cancellationReason) return;
     const result = await post("/api/manager/cancel-roll", { creditId, reason: cancellationReason }, creditId);
-    if (result) setNotice("Неиспользованный бросок отменён. Действие записано в летопись.");
+    if (result) setNotice("Неиспользованный бросок отменён. Действие записано в журнал Хогвартса.");
   }
 
   async function approveTask(assignmentId: string) {

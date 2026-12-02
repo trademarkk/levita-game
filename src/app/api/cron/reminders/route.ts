@@ -31,8 +31,8 @@ export async function GET(request: Request) {
       const isUrgent = remaining <= 3 * 60 * 60 * 1000;
       const bucket = isUrgent ? "3h" : "24h";
       const text = isUrgent
-        ? `⏳🔥 **${String(row.display_name)}, кубик ждёт последнего шанса!**\n\nДо сгорания осталось меньше **3 часов**. Загляни на карту и оставь новый след прямо сейчас 💛`
-        : `🌤️🎲 **${String(row.display_name)}, в королевстве тебя ждёт бросок!**\n\nДо окончания срока осталось меньше суток. Возможно, впереди уже совсем близко сокровище ✨💛`;
+        ? `⏳🔥 **${String(row.display_name)}, срочная совиная почта!**\n\nДо сгорания броска осталось меньше **3 часов**. Открывай Карту Мародёров и бросай кубик, пока волшебство не рассеялось! 🎲`
+        : `🌤️🎲 **${String(row.display_name)}, Распределительная шляпа напоминает о броске!**\n\nДо сгорания броска осталось меньше суток. Загляни на карту — под елью Хогвартса ещё могут ждать подарки! 🎁`;
       await sendGameNotification(String(row.room_id), text, `credit:${String(row.id)}:reminder:${bucket}`);
       processed += 1;
     }

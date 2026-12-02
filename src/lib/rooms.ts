@@ -221,8 +221,8 @@ export async function createRoomPlayerWithAvatar(viewer: Viewer, input: CreatePl
         seasonId,
         membershipId,
         viewer.membershipId,
-        "Новый герой присоединился к команде",
-        `${input.displayName.trim()} начинает путь с клетки 0.`,
+        "Хогвартс встречает нового волшебника",
+        `${input.displayName.trim()} получает письмо из Хогвартса и начинает путь с клетки 0.`,
         now,
       ],
     });

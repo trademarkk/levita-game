@@ -25,13 +25,13 @@ describe("board cell editor", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Награда$/ }));
 
-    expect(screen.getByRole("heading", { name: "Сокровище" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Подарок Хогвартса" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Название награды" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Награда$/ }).getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: /Задание$/ }));
 
-    expect(screen.getByRole("heading", { name: "Задание" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Испытание Хогвартса" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Название задания" })).toBeTruthy();
   });
 

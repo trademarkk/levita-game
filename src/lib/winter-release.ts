@@ -93,7 +93,7 @@ export async function applyWinterRelease(client: Client, backupDirectory: string
       } else if (winterCopy(String(room.name)) !== String(room.name)) {
         await tx.execute({ sql: "UPDATE rooms SET name=? WHERE id=?", args: [winterCopy(String(room.name)), roomId] });
       }
-      await tx.execute({ sql: "INSERT INTO game_events (id,room_id,season_id,type,title,body,created_at) VALUES (?,?,?,'season_started',?,?,?)", args: [randomUUID(), roomId, seasonId, "Открыта зимняя книга Хогвартса", "Прежняя игра сохранена в архиве. Новая история начинается с клетки 0.", now] });
+      await tx.execute({ sql: "INSERT INTO game_events (id,room_id,season_id,type,title,body,created_at) VALUES (?,?,?,'season_started',?,?,?)", args: [randomUUID(), roomId, seasonId, "Открыта зимняя книга Хогвартса", "Прежняя игра сохранена в архиве. Новое путешествие в Хогвартс начинается с клетки 0.", now] });
     }
     await tx.commit();
     return { changed: rooms.length, backup };

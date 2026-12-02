@@ -381,15 +381,15 @@ export async function createNextSeason(viewer: Viewer, name: string, endsAt: Dat
         viewer.roomId,
         seasonId,
         viewer.membershipId,
-        "Новый сезон начался",
-        `${name}: все герои снова выходят на старт.`,
+        "Хогвартс-экспресс отправляется",
+        `${name}: все волшебники отправляются в зимний Хогвартс.`,
         now,
       ],
     });
   });
   await sendGameNotification(
     viewer.roomId,
-    `🌅 **Над волшебным королевством взошло новое солнце!**\n\n✨ Сезон «${name}» начался — все герои снова на старте.\n👑 Финиш: клетка 70\n💛 Финальный приз: **${prize}**\n\nПусть каждый новый след ведёт к большой победе ✨`,
+    `🚂❄️ **Хогвартс-экспресс отправляется в зимнее приключение!**\n\n✨ Сезон «${name}» начался — все волшебники собираются на старте.\n👑 Финиш: клетка 70\n💛 Финальный приз: **${prize}**\n\nРаспределительная шляпа готова, свечи в Большом зале зажжены. Пора открывать Карту Мародёров! 🗺`,
     `season:${seasonId}:start`,
   );
   return { id: seasonId };
@@ -475,7 +475,7 @@ export async function issueReward(viewer: Viewer, grantId: string) {
         String(reward.season_id),
         String(reward.membership_id),
         viewer.membershipId,
-        "Сокровище вручено",
+        "Подарок Хогвартса вручён",
         `${String(reward.display_name)}: награда «${fullName}» отмечена как выданная.`,
         now,
       ],
@@ -523,7 +523,7 @@ export async function issueFinalPrize(viewer: Viewer, seasonId: string) {
   });
   await sendGameNotification(
     viewer.roomId,
-    `🏆💛 **Финальный приз вручён!**\n\n✨ Победа сезона — **${result.name}**\n🎁 Приз за прохождение карты: **${result.prize}**\n\nПусть этот триумф станет началом новой сильной главы!`,
+    `🏆🎁 **Главный подарок зимнего Хогвартса вручён!**\n\n✨ Победа сезона — **${result.name}**\n🎁 Приз за прохождение карты: **${result.prize}**\n\nБольшой зал встречает победителя аплодисментами. Счастливого волшебного Нового года! ❄️`,
     `season:${seasonId}:final-prize-issued`,
   );
   return result;

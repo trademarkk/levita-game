@@ -49,7 +49,7 @@ function rewardFromEffectText(effectText: string) {
 function legacyEventText(value: unknown) {
   return String(value ?? "")
     .replaceAll("Ловушка:", "Задание:")
-    .replaceAll("Ловушка пройдена", "Задание выполнено")
+    .replaceAll("Ловушка пройдена", "Испытание Хогвартса пройдено")
     .replaceAll("выбралась из ловушки", "задание завершено")
     .replaceAll("в ловушке", "с активным заданием");
 }
@@ -416,17 +416,17 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     const basePosition = capAtVillain(calculateBasePosition(startPosition, diceValue), defeated);
     const cell = await loadRoomBoardCell(tx, viewer.roomId, basePosition);
     const finalPosition = capAtVillain(calculateFinalPosition(basePosition, cell), defeated);
-    let effectText = "Спокойный участок пути.";
+    let effectText = "Карта Мародёров ведёт тебя по заснеженным коридорам Хогвартса.";
     let taskTitle = "";
     let rewardTitle = "";
     let rewardValue: number | null = null;
 
     if (cell.type === "setback") {
-      effectText = `Препятствие возвращает на ${Math.abs(cell.value || 0)} кл.`;
+      effectText = `Лестница Хогвартса меняет направление и возвращает тебя на ${Math.abs(cell.value || 0)} кл.`;
     } else if (cell.type === "accelerate" && cell.effect === "move") {
-      effectText = `Ускорение переносит вперёд на ${cell.value} кл.`;
+      effectText = `Нимбус подхватывает тебя и переносит вперёд на ${cell.value} кл.`;
     } else if (cell.type === "accelerate" && cell.effect === "extra_roll") {
-      effectText = "История дарит дополнительный бросок на 72 часа.";
+      effectText = "Распределительная шляпа награждает тебя дополнительным броском на 72 часа.";
       await tx.execute({
         sql: `INSERT INTO roll_credits
           (id, season_id, membership_id, awarded_by_membership_id, source_type, reason, status, awarded_at, expires_at)
@@ -446,7 +446,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
         : await pickTask(tx, viewer.roomId);
       taskTitle = String(task.title);
       const taskDescription = String(task.description).trim();
-      effectText = `Задание «${taskTitle}»\n${taskDescription}\nСледующий ход закрыт до проверки руководителем.`;
+      effectText = `Задание «${taskTitle}»\n${taskDescription}\nСвиток с испытанием открыт. Выполни задание и дождись подтверждения руководителя, чтобы продолжить путь.`;
       await tx.execute({
         sql: `INSERT INTO task_assignments
           (id, season_id, membership_id, template_id, cell_number, title_snapshot, description_snapshot,
@@ -490,7 +490,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
           ],
         });
       } else {
-        effectText = "Клад сезона уже разобран — но находка останется в летописи.";
+        effectText = "Под праздничной елью больше нет доступных подарков. Ход сохранён в журнале Хогвартса.";
       }
     } else if (cell.type === "surprise") {
       effectText = cell.custom && cell.description
@@ -531,12 +531,12 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     });
 
     const eventTitle = {
-      normal: `${viewer.displayName} оставляет новый след`,
-      treasure: `${viewer.displayName} находит сокровище`,
+      normal: `${viewer.displayName} появляется на Карте Мародёров`,
+      treasure: `${viewer.displayName} открывает подарок под елью Хогвартса`,
       surprise: `${viewer.displayName} открывает тайну Хогвартса`,
-      setback: `${viewer.displayName} встречает препятствие`,
-      trap: `${viewer.displayName} принимает испытание`,
-      accelerate: `${viewer.displayName} ловит попутный ветер Нимбуса`,
+      setback: `${viewer.displayName} попадает на движущуюся лестницу`,
+      trap: `${viewer.displayName} получает свиток с испытанием`,
+      accelerate: `${viewer.displayName} получает волшебную помощь Хогвартса`,
       finish: "Новогодний пир начинается!",
     }[cell.type];
     await tx.execute({
@@ -611,13 +611,13 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
   });
 
   const maxText = outcome.seasonCompleted
-    ? `🏆✨ **Победа сезона — ${viewer.displayName}!**\n\n👑 Клетка 70 достигнута раньше остальных.\n💛 Хогвартс встречает победителя на новогоднем пиру!`
-    : `🎲 **${viewer.displayName} делает новый ход — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🧭", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n💛 Новая страница появилась в зимней книге Хогвартса.`;
+    ? `🏆✨ **Хогвартс чествует победителя — ${viewer.displayName}!**\n\n👑 Клетка 70 достигнута раньше остальных.\n💛 Хогвартс встречает победителя на новогоднем пиру!`
+    : `🎲 **${viewer.displayName} бросает кубик в Хогвартсе — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🧭", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n🗺 Карта Мародёров уже отметила твой ход. Вперёд, к новогоднему пиру!`;
   await sendGameNotification(viewer.roomId, maxText, `roll:${outcome.rollId}`);
   await Promise.all(outcome.unlockedAchievements.map((achievement) =>
     sendGameNotification(
       viewer.roomId,
-      `🏅✨ **Новый титул у ${viewer.displayName}!**\n\n${achievement.symbol} **«${achievement.title}»**\n${achievement.description}\n\n💛 Витрина достижений становится ярче!`,
+      `🏅✨ **Хогвартс присуждает новый титул — ${viewer.displayName}!**\n\n${achievement.symbol} **«${achievement.title}»**\n${achievement.description}\n\n✨ Ещё одна награда в твоей коллекции волшебника.`,
       `roll:${outcome.rollId}:achievement:${achievement.key}`,
     ),
   ));
@@ -684,8 +684,8 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
         viewer.roomId,
         String(season.id),
         viewer.membershipId,
-        "В Хогвартсе появились новые шансы",
-        `✨ ${viewer.displayName} открывает путь к новому ходу: ${awarded.map((item) => item.name).join(", ")}.`,
+        "Распределительная шляпа вручает броски",
+        `)}.", ")}.`,
         JSON.stringify({ membershipIds: uniqueIds, reason }),
         now,
       ],
@@ -695,7 +695,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
   const deliveries = await Promise.all(awarded.map((item) =>
     sendGameNotification(
       viewer.roomId,
-      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 На время задания и ожидания победы над Волан-де-Мортом на клетке 34 таймер бережно останавливается.\n\nПусть кубик приведёт к сокровищу ✨`,
+      `🎩🎲 **${item.name}, Распределительная шляпа награждает тебя новым броском!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 На время задания и ожидания победы над Волан-де-Мортом на клетке 34 отсчёт времени приостанавливается.\n\n🗺 Открывай Карту Мародёров — новогодний Хогвартс ждёт твоего хода!`,
       `credit:${item.id}`,
     ),
   ));
@@ -772,7 +772,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
         String(assignment.season_id),
         String(assignment.membership_id),
         viewer.membershipId,
-        "Задание выполнено",
+        "Испытание Хогвартса пройдено",
         `${String(assignment.display_name)}: задание «${String(assignment.title_snapshot)}» выполнено и подтверждено руководителем.`,
         now,
       ],
@@ -789,11 +789,11 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
       newlyUnlocked: achievementResult.newlyUnlocked,
     };
   });
-  await sendGameNotification(viewer.roomId, `✅💛 **${result.name} проходит испытание!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n🌿 Таймеры продолжат движение, если путь открыт. На клетке 34 до победы над Волан-де-Мортом они остаются на паузе.`, `task:${assignmentId}:complete`);
+  await sendGameNotification(viewer.roomId, `✅💛 **${result.name}, испытание Хогвартса пройдено!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n⏳ Отсчёт времени бросков возобновится, если путь открыт. На клетке 34 до победы над Волан-де-Мортом они остаются на паузе.`, `task:${assignmentId}:complete`);
   await Promise.all(result.newlyUnlocked.map((achievement) =>
     sendGameNotification(
       viewer.roomId,
-      `🏅✨ **Новый титул у ${result.name}!**\n\n${achievement.symbol} **«${achievement.title}»**\n${achievement.description}\n\n💛 Витрина достижений становится ярче!`,
+      `🏅✨ **Хогвартс присуждает новый титул — ${result.name}!**\n\n${achievement.symbol} **«${achievement.title}»**\n${achievement.description}\n\n✨ Ещё одна награда в твоей коллекции волшебника.`,
       `task:${assignmentId}:achievement:${achievement.key}`,
     ),
   ));
@@ -809,7 +809,7 @@ export async function toggleChronicleReaction(viewer: Viewer, eventId: string, r
       sql: "SELECT id FROM game_events WHERE id = ? AND room_id = ? LIMIT 1",
       args: [eventId, viewer.roomId],
     });
-    if (!eventResult.rows.length) throw new HttpError(404, "Событие летописи не найдено.");
+    if (!eventResult.rows.length) throw new HttpError(404, "Событие журнала Хогвартса не найдено.");
     const existingResult = await tx.execute({
       sql: "SELECT reaction FROM event_reactions WHERE event_id = ? AND membership_id = ? LIMIT 1",
       args: [eventId, viewer.membershipId],

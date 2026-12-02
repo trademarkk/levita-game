@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { achievementCatalog, chapterDefinitions } from "@/lib/achievement-catalog";
 import { avatars, getAvatar } from "@/lib/avatars";
 import { artifacts } from "@/lib/artifacts";
+import { winterCopy } from "@/lib/winter-copy";
 import legacy from "@/lib/legacy-storybook.json";
 import { WINTER_TITLE } from "@/lib/winter-theme";
 
@@ -19,6 +20,12 @@ describe("winter presentation preserves game contracts", () => {
     expect(text).not.toMatch(/Малефисент|Дисне|Микки|Эльза|Рапунцель|Моана|Аграба|Замок Великих/);
     expect(chapterDefinitions.map(chapter => chapter.to)).toEqual([10, 20, 30, 40, 50, 60, 70]);
     expect(artifacts.map(artifact => artifact.at)).toEqual([10, 20, 30, 40, 50, 60, 70]);
+  });
+  it("renames existing task copy without changing requirements and remains stable on retries", () => {
+    const before = "Фото нашей истории\nС согласия клиента сделай совместное фото после занятия и отправь в общий чат.";
+    const after = winterCopy(before);
+    expect(after).toBe(before.replace("Фото нашей истории", "Колдография из Хогвартса"));
+    expect(winterCopy(after)).toBe(after);
   });
   it("resolves legacy saved avatar keys for still-valid sessions", () => {
     expect(getAvatar("elsa").key).toBe("harry");

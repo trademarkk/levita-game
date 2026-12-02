@@ -33,7 +33,7 @@ export function OwnerLogin() {
     <form className="login-card glass-panel" onSubmit={submit}>
       <div className="login-icon"><PawPrint size={26} /></div>
       <p className="eyebrow">Единый вход</p>
-      <h2>Вернуться в королевство</h2>
+      <h2>Вернуться в Хогвартс</h2>
       <p className="muted">Введи личный PIN. Персональная ссылка нужна только один раз — для регистрации персонажа.</p>
       <label className="field-label" htmlFor="owner-pin">Личный PIN</label>
       <div className="input-with-icon">

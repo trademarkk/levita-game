@@ -7,10 +7,10 @@ import { getDailyDigestWindow } from "@/lib/max-digest-window";
 import { digestPositionLines } from "@/lib/max-digest-copy";
 
 function digestLegend(sales: number) {
-  if (sales === 0) return "🌙 Вчера в Хогвартсе было тихо. Новая страница зимней книги уже ждёт ваших побед ❄️";
-  if (sales <= 2) return "🕯 Каждый огонёк важен: вчера команда зажгла новые свечи в зимнем Хогвартсе.";
-  if (sales <= 5) return "✨ Праздничные огни Хогвартса стали ярче: команда провела сильный день!";
-  return "⚡ Вчера Хогвартс сиял от ваших побед — настоящее командное волшебство!";
+  if (sales === 0) return "🌙 Вчера за продажи начислено 0 бросков. Распределительная шляпа ждёт новых успехов команды 🎩";
+  if (sales <= 2) return "🦉 Совы принесли первые добрые вести — вчерашние продажи пополнили запас бросков команды.";
+  if (sales <= 5) return "🎩 Распределительная шляпа приготовила новые броски — вчера команда отлично потрудилась!";
+  return "⚡ В Большом зале звучат аплодисменты — вчера команда заслужила целую охапку бросков!";
 }
 
 export async function sendDailySavannaDigest(now = new Date(), options: { force?: boolean } = {}) {
@@ -84,18 +84,18 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
       `🧾 Зачтённых продаж: **${saleCount}**`,
       `🎲 Совершено ходов: **${rollCount}**`,
       `🧭 Пройдено клеток: **${Number(rolls.rows[0]?.distance || 0)}**`,
-      `🏅 Открыто новых титулов: **${Number(achievements.rows[0]?.count || 0)}**`,
-      `✅ Выполнено заданий: **${Number(tasks.rows[0]?.count || 0)}**`,
+      `🏅 Получено титулов Хогвартса: **${Number(achievements.rows[0]?.count || 0)}**`,
+      `✅ Пройдено испытаний: **${Number(tasks.rows[0]?.count || 0)}**`,
     ];
     lines.push(season.villain_defeated_at ? "🏰 Чары Волан-де-Морта разрушены — путь открыт!" : "🔮 Волан-де-Морт ещё охраняет проход после клетки 34. Вместе вы сильнее его чар!");
-    if (leader.rows[0] && rollCount > 0) lines.push(`✨ Самый активный след дня: **${String(leader.rows[0].display_name)}**`);
+    if (leader.rows[0] && rollCount > 0) lines.push(`✨ Больше всего ходов по Карте Мародёров: **${String(leader.rows[0].display_name)}**`);
     lines.push(...digestPositionLines(positions.rows.map((player) => ({
       displayName: String(player.display_name),
       position: Number(player.position),
     }))));
     const expiringCount = Number(expiring.rows[0]?.count || 0);
-    if (expiringCount > 0) lines.push("", `⏳ В ближайшие сутки истекает бросков: **${expiringCount}**. Не оставляйте шанс лежать на тропе.`);
-    lines.push("", "✨ До встречи на игровой карте. Пусть следующий день принесёт героям ещё больше ярких побед 💛");
+    if (expiringCount > 0) lines.push("", `⏳ В ближайшие сутки истекает бросков: **${expiringCount}**. Открывайте Карту Мародёров и используйте их вовремя.`);
+    lines.push("", "🦉 Совы отправляются за новыми вестями. До встречи в новогоднем Хогвартсе! ❄️");
     await sendGameNotification(String(season.room_id), lines.join("\n"), `digest:${seasonId}:${reportDateKey}`);
     processed += 1;
   }

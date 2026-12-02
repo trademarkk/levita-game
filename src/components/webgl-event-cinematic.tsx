@@ -5,11 +5,11 @@ import { ArrowRight, X } from "lucide-react";
 import type { RollOutcome } from "@/lib/game";
 
 const COPY: Record<string, { eyebrow: string; title: string; symbol: string }> = {
-  treasure: { eyebrow: "Подарок из Хогсмида", title: "Сундук открыт", symbol: "✦" },
-  trap: { eyebrow: "Задание из Хогвартса", title: "Новое задание", symbol: "▤" },
-  setback: { eyebrow: "Преграда в Запретном лесу", title: "Тёмные чары!", symbol: "◆" },
-  accelerate: { eyebrow: "Попутный ветер Нимбуса", title: "Волшебное ускорение", symbol: "➶" },
-  surprise: { eyebrow: "Страница зимней книги", title: "История из Хогвартса", symbol: "?" },
+  treasure: { eyebrow: "Подарок из Хогсмида", title: "Подарок под елью", symbol: "✦" },
+  trap: { eyebrow: "Задание из Хогвартса", title: "Свиток с испытанием", symbol: "▤" },
+  setback: { eyebrow: "Движущаяся лестница", title: "Лестница меняет путь!", symbol: "◆" },
+  accelerate: { eyebrow: "Помощь Хогвартса", title: "Волшебное ускорение", symbol: "➶" },
+  surprise: { eyebrow: "Совиная почта", title: "Вести из Хогвартса", symbol: "?" },
   finish: { eyebrow: "Новогодний пир в Хогвартсе", title: "Победа!", symbol: "♛" },
 };
 

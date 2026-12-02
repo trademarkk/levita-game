@@ -23,7 +23,7 @@ type TurnSequence = { outcome: RollOutcome; phase: "cinematic" | "achievement" |
 
 const chronicleReactions = [
   { key: "applause" as const, emoji: "👏", label: "Поддержать" },
-  { key: "roar" as const, emoji: "💛", label: "Сила героев" },
+  { key: "roar" as const, emoji: "💛", label: "Магия команды" },
   { key: "fire" as const, emoji: "🔥", label: "Сильный ход" },
   { key: "crown" as const, emoji: "👑", label: "Королевский результат" },
 ];
@@ -284,7 +284,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
               <p className="eyebrow">Глава IV · Волан-де-Морт</p>
               <h3>{state.season.villainDefeatedAt ? "Чары разрушены" : "Испытание героев"}</h3>
               <p>{state.season.villainDefeatedAt ? "Волан-де-Морт повержен! Путь к замку открыт для всей команды." : `На карте злодей — Волан-де-Морт. Чтобы победить его, нужно набрать суммарную выручку ${(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽ за один день. После подтверждения руководителем проход откроется всем героям.`}</p>
-              {atVillain && <strong>Ты у барьера. Броски сохраняются до истечения их срока.</strong>}
+              {atVillain && <strong>Ты у барьера Волан-де-Морта. Отсчёт времени бросков приостановлен до победы команды.</strong>}
             </section>
             <section className="sidebar-card player-action-card">
               <div className="sidebar-position">
@@ -339,7 +339,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
               <small className="road-preview-hint">Виден тип клетки, но содержание события остаётся тайной.</small>
             </section>
             <section className="sidebar-card leaderboard-card">
-              <div className="card-heading"><div><p className="eyebrow">Путь к вершине</p><h2>Команда</h2></div><Crown /></div>
+              <div className="card-heading"><div><p className="eyebrow">Карта Мародёров</p><h2>Команда</h2></div><Crown /></div>
               <div className="leaderboard-list">
                 {ranking.map((player, index) => {
                   return (
@@ -354,7 +354,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
               </div>
             </section>
             <section className="sidebar-card activity-card">
-              <div className="card-heading"><div><p className="eyebrow">Живая лента</p><h2>Летопись</h2></div></div>
+              <div className="card-heading"><div><p className="eyebrow">Вести из замка</p><h2>Журнал Хогвартса</h2></div></div>
               <div className="activity-list">
                 {state.events.slice(0, 12).map((event) => (
                   <article key={event.id}>
@@ -390,7 +390,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
 
       {tab === "rewards" && (
         <section className="content-page rewards-page">
-          <div className="page-heading"><p className="eyebrow">Личный кабинет</p><h1>Мои сокровища</h1><p>Все найденные награды появляются здесь автоматически.</p></div>
+          <div className="page-heading"><p className="eyebrow">Личный кабинет</p><h1>Мои подарки из Хогвартса</h1><p>Подарки, найденные под елью Хогвартса, появляются здесь автоматически.</p></div>
           {notice && <div className="notice-banner">{notice}</div>}
           <div className="reward-grid">
             {state.myRewards.length ? state.myRewards.map((reward) => (
@@ -411,7 +411,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
                 {reward.brandChoice && <p>Выбран магазин: <b>{reward.brandChoice}</b></p>}
                 <div className={`reward-status status-${reward.status}`}>{reward.status === "issued" ? "Выдано" : "Ожидает выдачи"}</div>
               </article>
-            )) : <div className="empty-state"><Gift /><h2>Сокровища ещё впереди</h2><p>Попади на золотую клетку, чтобы открыть случайный подарок.</p></div>}
+            )) : <div className="empty-state"><Gift /><h2>Под елью ждут подарки</h2><p>Попади на золотую клетку и узнай, какой подарок приготовил Хогвартс.</p></div>}
           </div>
         </section>
       )}
@@ -420,11 +420,11 @@ export function GameShell({ initialState }: { initialState: GameState }) {
         <section className="content-page rules-page">
           <div className="page-heading"><p className="eyebrow">Как играть</p><h1>Правила игры «LEVITA: книга о Гарри Поттере»</h1></div>
           <div className="rules-grid">
-            <article><b>01</b><h2>Заработай бросок</h2><p>Продажа абонемента свыше 5 000 ₽ или подписки даёт каждому участнику продажи по одному броску. Ещё один — за тренировку с 12 и более участниками, и один за каждые 7 клиентов, оставшихся на второе занятие. Руководитель подтверждает результаты вручную. Все броски одинаковы, лимита нет.</p></article>
+            <article><b>01</b><h2>Получай броски от Шляпы</h2><p>Продажа абонемента свыше 5 000 ₽ или подписки даёт каждому участнику продажи по одному броску. Ещё один — за тренировку с 12 и более участниками, и один за каждые 7 клиентов, оставшихся на второе занятие. Руководитель подтверждает результаты вручную. Все броски одинаковы, лимита нет.</p></article>
             <article><b>✦</b><h2>Разрушьте чары вместе</h2><p>Между клетками 34 и 35 стоит барьер Волан-де-Морта. До победы бросок доводит максимум до клетки 34, лишние шаги сгорают. На клетке 34 бросать нельзя. Командная цель за один день — {(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽. После подтверждения руководителем дорога открывается всем до конца сезона. На клетке 34 таймеры имеющихся и новых бросков стоят на паузе до победы над Волан-де-Мортом. До клетки 34 действует обычный срок.</p></article>
-            <article><b>02</b><h2>Успей за 72 часа</h2><p>Неиспользованный бросок сгорает через 72 часа. При активном задании и ожидании на клетке 34 таймер останавливается, а новые броски продолжают копиться. После снятия всех блокировок отсчёт продолжается с сохранённого остатка.</p></article>
+            <article><b>02</b><h2>Используй магию за 72 часа</h2><p>Неиспользованный бросок сгорает через 72 часа. При активном задании и ожидании на клетке 34 таймер останавливается, а новые броски продолжают копиться. После снятия всех блокировок отсчёт продолжается с сохранённого остатка.</p></article>
             <article><b>03</b><h2>Остановись на событии</h2><p>Срабатывает только клетка, на которой закончился ход. Переход через особую клетку ничего не запускает.</p></article>
-            <article><b>04</b><h2>Доберись до 70</h2><p>Точное число не требуется. Сезон завершает игрок, который раньше остальных достигнет клетки 70. Финальный приз — {state.season.finalPrize}.</p></article>
+            <article><b>04</b><h2>Успей на новогодний пир</h2><p>Точное число не требуется. Сезон завершает игрок, который раньше остальных достигнет клетки 70. Финальный приз — {state.season.finalPrize}.</p></article>
           </div>
           <div className="legend-panel">
             {Object.entries(cellMeta).map(([key, meta]) => (
