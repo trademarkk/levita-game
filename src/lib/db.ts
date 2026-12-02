@@ -320,7 +320,7 @@ async function seedInitialRoom(client: Client) {
       },
       {
         sql: "INSERT INTO rooms (id, name, slug, max_players, created_at) VALUES (?, ?, ?, 20, ?)",
-        args: [roomId, "LEViTA: книга о Гарри Поттере", "storybook", now.toISOString()],
+        args: [roomId, "LEVITA: книга о Гарри Поттере", "storybook", now.toISOString()],
       },
       {
         sql: "INSERT INTO memberships (id, room_id, user_id, role, branch, joined_at) VALUES (?, ?, ?, 'owner', NULL, ?)",
@@ -328,7 +328,7 @@ async function seedInitialRoom(client: Client) {
       },
       {
         sql: "INSERT INTO seasons (id, room_id, name, starts_at, ends_at, status, final_prize_amount, final_prize, gift_budget, created_at, edition) VALUES (?, ?, ?, ?, ?, 'active', 10000, '10 000 ₽', 10000, ?, 'hogwarts-winter')",
-        args: [seasonId, roomId, "LEViTA: книга о Гарри Поттере", now.toISOString(), end.toISOString(), now.toISOString()],
+        args: [seasonId, roomId, "LEVITA: книга о Гарри Поттере", now.toISOString(), end.toISOString(), now.toISOString()],
       },
       {
         sql: "INSERT INTO season_players (id, season_id, membership_id, position, joined_at) VALUES (?, ?, ?, 0, ?)",

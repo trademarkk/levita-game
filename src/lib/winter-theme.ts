@@ -1,6 +1,6 @@
 /** Shared presentation only. Game rules and achievement keys stay unchanged. */
 export const WINTER_EDITION = "hogwarts-winter";
-export const WINTER_TITLE = "LEViTA: книга о Гарри Поттере";
+export const WINTER_TITLE = "LEVITA: книга о Гарри Поттере";
 export const WINTER_BOARD = "/assets/hogwarts-winter-board.webp";
 export const WINTER_AVATAR_MODE = "emblems";
 export const WINTER_ARTIFACTS = "/assets/hogwarts-winter-artifacts.webp";

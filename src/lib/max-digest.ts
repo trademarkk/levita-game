@@ -77,7 +77,7 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
     const saleCount = Number(sales.rows[0]?.count || 0);
     const rollCount = Number(rolls.rows[0]?.count || 0);
     const lines = [
-      `🌅💛 **LEViTA: книга о Гарри Поттере · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
+      `🌅💛 **LEVITA: книга о Гарри Поттере · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
       "",
       digestLegend(saleCount),
       "",

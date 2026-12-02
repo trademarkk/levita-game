@@ -20,7 +20,7 @@ export default async function Home() {
       <section className="landing-grid">
         <div className="landing-copy">
           <p className="eyebrow">Командная игра LEVITA</p>
-          <h1>LEViTA:<br /><span>книга о Гарри Поттере</span></h1>
+          <h1>LEVITA:<br /><span>книга о Гарри Поттере</span></h1>
           <p className="landing-lead">
             Каждое достижение команды открывает новые возможности. Пройди 70 клеток, собирай сокровища,
             разрушь чары Волан-де-Морта и первым доберись до новогоднего пира в Хогвартсе.

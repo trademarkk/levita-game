@@ -73,7 +73,7 @@ export function JoinForm({ token }: { token: string }) {
   return (
     <form className="join-card glass-panel" onSubmit={submit}>
       <p className="eyebrow">{info ? `Приглашение ${roleNames[info.role] || "участника"}` : "Вход в комнату"}</p>
-      <h1>{info?.roomName || "LEViTA: книга о Гарри Поттере"}</h1>
+      <h1>{info?.roomName || "LEVITA: книга о Гарри Поттере"}</h1>
       {info && (
         <>
           <label className="field-label" htmlFor="display-name">Имя и первая буква фамилии</label>

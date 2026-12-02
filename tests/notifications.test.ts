@@ -15,14 +15,14 @@ describe("room notification routing",()=>{
     vi.mocked(sendTelegramMessage).mockResolvedValue({status:"sent",messageIds:[1]});
     await sendGameNotification("room-a","✨💛 Победа!","victory:a");
     expect(query).toHaveBeenCalledWith(expect.any(String),["room-a"]);
-    expect(sendMaxMessage).toHaveBeenCalledWith("room-a","❄️ **LEViTA: книга о Гарри Поттере**\n\n✨💛 Победа!","victory:a",{token:"max-room-a",chatId:"-101"});
-    expect(sendTelegramMessage).toHaveBeenCalledWith("room-a","❄️ **LEViTA: книга о Гарри Поттере**\n\n✨💛 Победа!","victory:a",{token:"tg-room-a",chatId:"-202"});
+    expect(sendMaxMessage).toHaveBeenCalledWith("room-a","❄️ **LEVITA: книга о Гарри Поттере**\n\n✨💛 Победа!","victory:a",{token:"max-room-a",chatId:"-101"});
+    expect(sendTelegramMessage).toHaveBeenCalledWith("room-a","❄️ **LEVITA: книга о Гарри Поттере**\n\n✨💛 Победа!","victory:a",{token:"tg-room-a",chatId:"-202"});
   });
   it("does not use environment tokens when the room has no settings",async()=>{
     vi.mocked(query).mockResolvedValue({rows:[{}]} as unknown as Awaited<ReturnType<typeof query>>);
     await sendGameNotification("room-b","test","event");
-    expect(sendMaxMessage).toHaveBeenCalledWith("room-b","❄️ **LEViTA: книга о Гарри Поттере**\n\ntest","event",{token:null,chatId:null});
-    expect(sendTelegramMessage).toHaveBeenCalledWith("room-b","❄️ **LEViTA: книга о Гарри Поттере**\n\ntest","event",{token:null,chatId:null});
+    expect(sendMaxMessage).toHaveBeenCalledWith("room-b","❄️ **LEVITA: книга о Гарри Поттере**\n\ntest","event",{token:null,chatId:null});
+    expect(sendTelegramMessage).toHaveBeenCalledWith("room-b","❄️ **LEVITA: книга о Гарри Поттере**\n\ntest","event",{token:null,chatId:null});
   });
   it("still sends Telegram when MAX fails",async()=>{
     vi.mocked(query).mockResolvedValue({rows:[{}]} as unknown as Awaited<ReturnType<typeof query>>);

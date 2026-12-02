@@ -68,7 +68,7 @@ export function GameBoard({
     <div className="board-frame">
       {/* Generated specifically for this game; logical cells stay in a precise SVG layer above it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="board-art" src="/assets/hogwarts-winter-board.webp" alt="Зимний Хогвартс — LEViTA: книга о Гарри Поттере" />
+      <img className="board-art" src="/assets/hogwarts-winter-board.webp" alt="Зимний Хогвартс — LEVITA: книга о Гарри Поттере" />
       <svg className="board-cells" viewBox="0 0 1792 1024" aria-label="Игровая дорожка из 70 клеток">
         <polyline className="board-route-shadow" points={path} />
         <polyline className="board-route" points={path} />

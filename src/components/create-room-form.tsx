@@ -10,10 +10,10 @@ function toMoscowEndOfDay(date: string) {
 
 export function CreateRoomForm({ defaultEndDate }: { defaultEndDate: string }) {
   const router = useRouter();
-  const [roomName, setRoomName] = useState("LEViTA: книга о Гарри Поттере");
+  const [roomName, setRoomName] = useState("LEVITA: книга о Гарри Поттере");
   const [ownerName, setOwnerName] = useState("");
   const [ownerPin, setOwnerPin] = useState("");
-  const [seasonName, setSeasonName] = useState("LEViTA: книга о Гарри Поттере");
+  const [seasonName, setSeasonName] = useState("LEVITA: книга о Гарри Поттере");
   const [endsAt, setEndsAt] = useState(defaultEndDate);
   const [startsAt, setStartsAt] = useState("");
   const [giftBudget, setGiftBudget] = useState(10000);

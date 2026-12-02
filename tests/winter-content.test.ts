@@ -12,7 +12,7 @@ describe("winter presentation preserves game contracts", () => {
     expect(achievementCatalog).toHaveLength(30);
   });
   it("uses wizard characters, winter chapters and collectibles throughout the current content", () => {
-    expect(WINTER_TITLE).toBe("LEViTA: книга о Гарри Поттере");
+    expect(WINTER_TITLE).toBe("LEVITA: книга о Гарри Поттере");
     expect(avatars[0].name).toBe("Гарри Поттер");
     expect(avatars.some(avatar => avatar.name === "Гермиона Грейнджер")).toBe(true);
     const text = JSON.stringify({ achievementCatalog, chapterDefinitions, avatars, artifacts });

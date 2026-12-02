@@ -95,7 +95,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const [seasonDate, setSeasonDate] = useState(moscowDate(s(data.season, "ends_at")));
   const [seasonStart,setSeasonStart]=useState(moscowDate(s(data.season,"starts_at")));
   const [budgetDraft,setBudgetDraft]=useState(n(data.season,"gift_budget"));
-  const [newSeasonName, setNewSeasonName] = useState("LEViTA: книга о Гарри Поттере");
+  const [newSeasonName, setNewSeasonName] = useState("LEVITA: книга о Гарри Поттере");
   const [finalPrize, setFinalPrize] = useState(
     s(data.season, "final_prize") || `${(n(data.season, "final_prize_amount") || 10000).toLocaleString("ru-RU")} ₽`,
   );

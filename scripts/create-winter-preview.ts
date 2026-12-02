@@ -10,7 +10,7 @@ async function main() {
   const { awardRolls } = await import("../src/lib/game");
   const existing = await query("SELECT slug FROM rooms WHERE slug='hogwarts-winter-preview'");
   if (existing.rows.length) { console.log("http://localhost:3002/room/hogwarts-winter-preview · PIN 8642"); return; }
-  const room = await createRoom({ roomName: "LEViTA: книга о Гарри Поттере", ownerName: "Артём · тест", ownerPin: "8642", seasonName: "LEViTA: книга о Гарри Поттере", endsAt: new Date(Date.now() + 45 * 86400000), finalPrize: "10 000 ₽" });
+  const room = await createRoom({ roomName: "LEVITA: книга о Гарри Поттере", ownerName: "Артём · тест", ownerPin: "8642", seasonName: "LEVITA: книга о Гарри Поттере", endsAt: new Date(Date.now() + 45 * 86400000), finalPrize: "10 000 ₽" });
   await query("UPDATE rooms SET slug='hogwarts-winter-preview' WHERE id=?", [room.roomId]);
   const viewer = { roomId: room.roomId, userId: room.userId, membershipId: room.membershipId, displayName: "Артём · тест", avatarKey: "harry", role: "owner" as const, branch: null };
   for (const [displayName, avatarKey, position] of [["Гермиона · тест", "hermione", 17], ["Рон · тест", "ron", 26], ["Полумна · тест", "luna", 34], ["Хагрид · тест", "hagrid", 9]] as const) {
