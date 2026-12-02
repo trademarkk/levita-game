@@ -20,13 +20,13 @@ export default async function Home() {
       <section className="landing-grid">
         <div className="landing-copy">
           <p className="eyebrow">Командная игра LEVITA</p>
-          <h1>Через тернии к звёздам:<br /><span>Путь великих</span></h1>
+          <h1>LEViTA:<br /><span>книга о Гарри Поттере</span></h1>
           <p className="landing-lead">
             Каждое достижение команды открывает новые возможности. Пройди 70 клеток, собирай сокровища,
-            разрушь чары Малефисенты и доберись до замка раньше остальных.
+            разрушь чары Волан-де-Морта и первым доберись до новогоднего пира в Хогвартсе.
           </p>
           <div className="feature-row">
-            <span><Sparkles /> 70 клеток · 7 миров</span>
+            <span><Sparkles /> 70 клеток · 7 волшебных глав</span>
             <span><Gift /> Сокровища и волшебные артефакты</span>
             <span><ShieldCheck /> Честная гонка</span>
           </div>

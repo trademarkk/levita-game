@@ -18,7 +18,9 @@
     "release:storybook": "node --import tsx scripts/prepare-storybook-release.ts",
     "max:preview": "node --use-system-ca --conditions=react-server --import tsx scripts/send-max-preview.ts",
     "notifications:smoke": "node --use-system-ca --conditions=react-server --import tsx scripts/send-notification-smoke.ts",
-    "db:init": "node --conditions=react-server --import tsx scripts/init-db.ts"
+    "db:init": "node --conditions=react-server --import tsx scripts/init-db.ts",
+    "release:winter": "node --conditions=react-server --import tsx scripts/prepare-winter-release.ts",
+    "preview:winter": "node --conditions=react-server --import tsx scripts/create-winter-preview.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",

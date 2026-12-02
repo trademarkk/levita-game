@@ -188,8 +188,8 @@ async function main() {
   const unreactedState = await getGameState(viewer);
   assert(!unreactedState.events.find((event) => event.id === eventId)?.reactions.some((reaction) => reaction.mine), "repeating a reaction removes it");
   const managerState = await getManagerState(viewer);
-  assert(managerState.finalPrizes.length === 0, "manager starts the new season without old final prizes");
-  assert(managerState.rewards.length === 0, "manager starts the new season without old board rewards");
+  assert(managerState.finalPrizes.length > 0, "manager can still manage old final prizes after the new season starts");
+  assert(managerState.rewards.length > 0, "manager can still manage old board rewards after the new season starts");
 
   console.log("Scenario passed: custom cells, timers, achievements, reactions, reward stock, finish, clean rollover, and configurable final prize.");
 }

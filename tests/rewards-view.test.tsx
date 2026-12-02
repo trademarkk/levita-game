@@ -17,7 +17,7 @@ describe("player rewards view", () => {
         userId: "user-1",
         membershipId: "member-1",
         roomId: "room-1",
-        displayName: "Анна",
+        displayName: "Гермиона",
         avatarKey: "lioness-gold",
         branch: null,
         role: "player",
@@ -34,7 +34,7 @@ describe("player rewards view", () => {
       boardCells: [],
       players: [{
         membershipId: "member-1",
-        displayName: "Анна",
+        displayName: "Гермиона",
         avatarKey: "lioness-gold",
         role: "player",
         position: 20,

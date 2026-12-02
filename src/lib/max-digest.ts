@@ -7,10 +7,10 @@ import { getDailyDigestWindow } from "@/lib/max-digest-window";
 import { digestPositionLines } from "@/lib/max-digest-copy";
 
 function digestLegend(sales: number) {
-  if (sales === 0) return "🌙 Вчера история отдыхала и набиралась сил. Новый рассвет уже зовёт команду вперёд 💛";
-  if (sales <= 2) return "🌤️ Каждый след имеет значение — вчера команда спокойно и уверенно продолжила путь 💛";
-  if (sales <= 5) return "☀️ Золотое солнце видело сильный день: тропа заметно ожила, а цель стала ближе!";
-  return "🔥✨ История гремела от движения — вчера команда показала настоящую силу героев! 💛";
+  if (sales === 0) return "🌙 Вчера в Хогвартсе было тихо. Новая страница зимней книги уже ждёт ваших побед ❄️";
+  if (sales <= 2) return "🕯 Каждый огонёк важен: вчера команда зажгла новые свечи в зимнем Хогвартсе.";
+  if (sales <= 5) return "✨ Праздничные огни Хогвартса стали ярче: команда провела сильный день!";
+  return "⚡ Вчера Хогвартс сиял от ваших побед — настоящее командное волшебство!";
 }
 
 export async function sendDailySavannaDigest(now = new Date(), options: { force?: boolean } = {}) {
@@ -77,7 +77,7 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
     const saleCount = Number(sales.rows[0]?.count || 0);
     const rollCount = Number(rolls.rows[0]?.count || 0);
     const lines = [
-      `🌅💛 **Через тернии к звёздам: Путь великих · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
+      `🌅💛 **LEViTA: книга о Гарри Поттере · ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(dayStart)}**`,
       "",
       digestLegend(saleCount),
       "",
@@ -87,7 +87,7 @@ export async function sendDailySavannaDigest(now = new Date(), options: { force?
       `🏅 Открыто новых титулов: **${Number(achievements.rows[0]?.count || 0)}**`,
       `✅ Выполнено заданий: **${Number(tasks.rows[0]?.count || 0)}**`,
     ];
-    lines.push(season.villain_defeated_at ? "🏰 Чары Малефисенты разрушены — путь открыт!" : "🔮 Малефисента ещё охраняет проход после клетки 34. Вместе вы сильнее её чар!");
+    lines.push(season.villain_defeated_at ? "🏰 Чары Волан-де-Морта разрушены — путь открыт!" : "🔮 Волан-де-Морт ещё охраняет проход после клетки 34. Вместе вы сильнее его чар!");
     if (leader.rows[0] && rollCount > 0) lines.push(`✨ Самый активный след дня: **${String(leader.rows[0].display_name)}**`);
     lines.push(...digestPositionLines(positions.rows.map((player) => ({
       displayName: String(player.display_name),

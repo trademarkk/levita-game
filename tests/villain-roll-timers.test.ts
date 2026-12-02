@@ -50,8 +50,8 @@ import { POST as restoreEndpoint } from "@/app/api/manager/restore-roll/route";
 
 const NOW = "2026-10-19T12:00:00.123Z";
 const HOUR = 3_600_000;
-const owner: Viewer = { userId: "uo", membershipId: "owner", roomId: "a", role: "owner", displayName: "Артём", avatarKey: "mickey", branch: null };
-const player: Viewer = { ...owner, userId: "up", membershipId: "player", role: "player", displayName: "Анна" };
+const owner: Viewer = { userId: "uo", membershipId: "owner", roomId: "a", role: "owner", displayName: "Артём", avatarKey: "snape", branch: null };
+const player: Viewer = { ...owner, userId: "up", membershipId: "player", role: "player", displayName: "Гермиона" };
 let directory: string;
 const sql = (query: string, args: InValue[] = []) => db.client!.execute({ sql: query, args });
 const clock = (hours: number) => vi.setSystemTime(new Date(Date.parse(NOW) + hours * HOUR));
@@ -77,7 +77,7 @@ beforeEach(async () => {
   await migrateAdventureSchema(db.client); await migrateAvatarSchema(db.client);
   await db.client.executeMultiple(`
     INSERT INTO rooms(id,name,slug,created_at) VALUES('a','А','a','2026-01-01'),('b','Б','b','2026-01-01');
-    INSERT INTO users VALUES('uo','Артём','mickey','hash','salt','2026-01-01'),('up','Анна','anna','hash','salt','2026-01-01'),('ub','Другой','ariel','hash','salt','2026-01-01');
+    INSERT INTO users VALUES('uo','Артём','snape','hash','salt','2026-01-01'),('up','Гермиона','hermione','hash','salt','2026-01-01'),('ub','Другой','neville','hash','salt','2026-01-01');
     INSERT INTO memberships(id,room_id,user_id,role,joined_at) VALUES('owner','a','uo','owner','2026-01-01'),('player','a','up','player','2026-01-01'),('other','b','ub','owner','2026-01-01');
     INSERT INTO seasons(id,room_id,name,starts_at,ends_at,status,created_at,edition)
       VALUES('sa','a','Сезон','2026-10-01T00:00:00.000Z','2026-12-01T00:00:00.000Z','active','2026-10-01','storybook'),

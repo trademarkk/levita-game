@@ -92,7 +92,7 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
 /* Landing */
 .landing-page {
   position: relative; display: flex; min-height: 100vh; flex-direction: column; overflow: hidden; padding: 34px clamp(24px, 5vw, 78px);
-  background: linear-gradient(105deg, rgba(253,246,222,.97) 0%, rgba(251,238,194,.86) 44%, rgba(81,62,29,.24) 100%), url("/assets/disney-worlds-board.png") center/cover;
+  background: linear-gradient(105deg, rgba(253,246,222,.97) 0%, rgba(251,238,194,.86) 44%, rgba(81,62,29,.24) 100%), url("/assets/hogwarts-winter-board.webp") center/cover;
 }
 .landing-page::after { content: ""; position: absolute; inset: auto -10% -40% 38%; height: 75%; border-radius: 50%; background: rgba(255,220,105,.22); filter: blur(50px); }
 .landing-sun { position: absolute; top: -180px; left: 19%; width: 420px; height: 420px; border-radius: 50%; background: rgba(255,239,160,.3); box-shadow: 0 0 120px #ffe996; }
@@ -122,7 +122,7 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
 /* Join */
 .join-page {
   display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 38px 20px;
-  background: linear-gradient(rgba(26,45,35,.4), rgba(54,37,17,.6)), url("/assets/disney-worlds-board.png") center/cover fixed;
+  background: linear-gradient(rgba(26,45,35,.4), rgba(54,37,17,.6)), url("/assets/hogwarts-winter-board.webp") center/cover fixed;
 }
 .join-brand { color: white; filter: drop-shadow(0 3px 12px rgba(0,0,0,.3)); }
 .join-brand .brand-mark small { color: #ffe58e; }
@@ -175,7 +175,7 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
 .season-banner svg { color: #b37b21; }
 
 /* Board */
-.avatar-portrait { display: block; background-color: var(--avatar-color); background-image: url("/assets/storybook-heroes.png"); background-repeat: no-repeat; background-position: var(--avatar-x) var(--avatar-y); background-size: 400% 500%; }
+.avatar-portrait { display: block; background-color: var(--avatar-color); background-image: none; background-repeat: no-repeat; background-position: var(--avatar-x) var(--avatar-y); background-size: 400% 500%; }
 .board-frame {
   position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.75; border: 6px solid #fbf1d1; border-radius: 24px;
   background: #d6a34f; box-shadow: 0 16px 44px rgba(69,48,22,.22), inset 0 0 0 1px rgba(87,55,16,.22);
@@ -235,7 +235,7 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
 .artifact-grid article > span { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 50%; font-size: 35px; background-color: #fff9; box-shadow: 0 0 24px color-mix(in srgb,var(--artifact-color) 40%,transparent); }
 .season-settings-card { align-self: start; min-width: 0; }
 .season-settings-card input { margin: 6px 0 16px; }
-.villain-portrait { display: inline-block; position: relative; flex-shrink: 0; width: 64px; height: 64px; border-radius: 50%; background: #23122f url('/assets/maleficent-portrait.png') center/cover; border: 2px solid #ad80cb; box-shadow: 0 0 16px #9137bc55; }
+.villain-portrait { display: inline-block; position: relative; flex-shrink: 0; width: 64px; height: 64px; border-radius: 50%; background: #23122f url('/assets/voldemort-winter-realistic.webp') center/cover; border: 2px solid #ad80cb; box-shadow: 0 0 16px #9137bc55; }
 .villain-card > .villain-portrait, .adventure-manager > .villain-portrait { float: right; margin: 0 0 12px 16px; }
 .villain-portrait.defeated { filter: grayscale(1); opacity: .7; }
 .villain-portrait.defeated::after { content: ''; position: absolute; width: 112%; height: 4px; left: -6%; top: 48%; background: #ece4cd; transform: rotate(-45deg); box-shadow: 0 0 0 1px #3d344b; }
@@ -246,7 +246,7 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
 .artifact-grid h3 { font-size: 16px; margin: 8px 0; }
 .artifact-grid p { font-size: 12px; }
 .artifact-grid small { color: #786037; font-size: 11px; }
-.artifact-portrait { display: inline-block; width: 80px; height: 80px; border-radius: 50%; background-image: url('/assets/storybook-artifacts.png'); background-size: 400% 200%; background-repeat: no-repeat; }
+.artifact-portrait { display: inline-block; width: 80px; height: 80px; border-radius: 50%; background-image: url('/assets/hogwarts-winter-artifacts.webp'); background-size: 700% 100%; background-repeat: no-repeat; }
 .artifact-grid article > .artifact-portrait { width: 96px; height: 96px; background-color: #071226; }
 .achievement-medallion-glyph .artifact-portrait { width: 105px; height: 105px; box-shadow: 0 0 20px #ffd57255; border: 1px solid #f2d67d; }
 .villain-emblem { float: right; width: 56px; height: 56px; margin: 0 0 8px 8px; border: 1px solid #bd93d0; }
@@ -774,3 +774,57 @@ input:focus, select:focus { border-color: #c68c2d; box-shadow: 0 0 0 3px rgba(23
   .player-token { transition-duration: .01ms; }
   .token-trail, .token-crown, .achievement-rays, .event-cinematic-glow { animation: none !important; }
 }
+
+/* Winter Hogwarts: presentation only; board geometry and gameplay stay unchanged. */
+:root { --ink:#1d304a; --ink-soft:#596d83; --cream:#f1f6fc; --paper:#fcfdff; --gold:#dfbc70; --gold-deep:#936b28; --leaf:#223e5b; --leaf-light:#668cac; --purple:#576c98; --line:rgba(41,76,108,.16); --shadow:0 22px 70px rgba(17,44,74,.18); }
+html, body { background:#e9f1f9; }
+.brand-sun { color:#fff1b1; background:radial-gradient(circle at 30% 20%,#416782,#142b47); border-color:#ddbd73; }
+.brand-mark small { max-width:280px; line-height:1.55; letter-spacing:.06em; }
+.landing-page { color:#f3f8ff; background:linear-gradient(100deg,rgba(8,24,44,.95),rgba(14,36,60,.83) 45%,rgba(16,35,55,.24)),url('/assets/hogwarts-winter-board.webp') center/cover; }
+.landing-page::after { background:rgba(110,172,221,.13); pointer-events:none; }
+.landing-sun { background:rgba(211,233,255,.08); box-shadow:0 0 120px #98c5ef3d; }
+.landing-copy h1 { line-height:1.06; font-size:clamp(43px,5.3vw,78px); text-shadow:0 4px 25px #06142780; }
+.landing-copy h1 span { color:#f2d594; }
+.landing-lead { color:#dfebf7; }
+.landing-copy .eyebrow,.landing-nav .brand-mark small { color:#e7c780; }
+.landing-note { color:#d5e2ef; }
+.landing-page .login-card,.landing-page .return-card { color:var(--ink); background:rgba(247,251,255,.94); border-color:#e4c78c66; }
+.feature-row span { color:#eaf3ff; border-color:#c5dff52b; background:#2947618a; }
+.feature-row svg { color:#e6c77e; }
+.join-page { background:linear-gradient(#10284466,#061b35a6),url('/assets/hogwarts-winter-board.webp') center/cover fixed; }
+.game-page,.manager-page { background:radial-gradient(ellipse at top,#f8fcff,#e6eef7 80%); }
+.game-header,.manager-header { border-bottom-color:#cfb2725e; background:rgba(248,252,255,.96); }
+.manager-hero,.journey-hero { background:radial-gradient(circle at 5% 0,#e4cb9240,transparent 36%),linear-gradient(135deg,#f8fcff,#dceaf7); }
+.board-frame { border-color:#7795b1; box-shadow:0 25px 65px #18365140,inset 0 0 0 1px #dceaff; }
+.board-route-shadow { stroke:#193a5d; }
+.board-route { stroke:#f5dd9b; }
+.board-start,.board-finish { color:#fff5da; background:#122e4ce8; border-color:#e2c47a; }
+.villain-portrait { background-color:#0e292c; border-color:#86c3b0; box-shadow:0 0 18px #3aab8250; }
+.villain-board-marker .villain-portrait { border-color:#a1d1bc; box-shadow:0 0 0 3px #102f2dc9,0 8px 22px #071e2bc9,0 0 24px #57b89277; }
+.villain-board-marker small { background:#102f2ef0; border-color:#8ec4af; }
+.title-showcase { background:radial-gradient(circle at 10% 0,#d6ab4e26,transparent 33%),linear-gradient(145deg,#213d5c,#10243c); }
+.title-card.unlocked { background:radial-gradient(circle at 50% 10%,color-mix(in srgb,var(--achievement-color) 25%,transparent),transparent 40%),linear-gradient(155deg,#314f70,#1d344e); }
+.legend-panel { background:#dae6f2; }
+.journey-panel,.manager-card,.rules-grid article { border-color:#a9c1d34d; }
+.season-archive { max-width:1100px; margin:24px auto; }
+.season-archive details { margin:12px 0; border:1px solid var(--line); border-radius:14px; padding:16px; background:#f7fbff; }
+.season-archive summary { cursor:pointer; line-height:1.6; }
+.season-archive summary span { margin-left:14px; color:var(--ink-soft); font-size:12px; }
+.season-archive ol { padding-left:25px; }
+.season-archive li { padding:8px; border-bottom:1px solid var(--line); }
+.season-archive li b { float:right; }
+@media (max-width:640px) { .landing-copy h1 { font-size:44px; } .brand-mark small { max-width:220px; } .season-archive { margin:16px; } }
+
+/* Approved temporary character identities: individual wizard emblems instead of portraits. */
+.avatar-portrait.wizard-portrait { position:relative; display:grid; place-items:center; overflow:hidden; background-image:radial-gradient(circle at 30% 15%,#ffffff22,transparent 55%),linear-gradient(145deg,color-mix(in srgb,var(--avatar-color) 76%,#101e35),#10243c); background-size:cover; background-position:center; color:#f6dfa1; isolation:isolate; }
+.wizard-portrait::before { content:''; position:absolute; inset:9%; border:1px solid #e8cf874d; border-radius:inherit; pointer-events:none; }
+.wizard-portrait::after { content:'✧'; position:absolute; top:7%; right:15%; font-size:clamp(7px,.6em,14px); color:#fff4c4a8; line-height:1; }
+.wizard-emblem { width:48%; height:48%; margin-top:-11%; filter:drop-shadow(0 2px 3px #020d1b80); }
+.wizard-initials { position:absolute; bottom:11%; left:0; right:0; text-align:center; font:700 .5em/1.1 Georgia,serif; letter-spacing:.12em; color:#fff1cc; }
+.avatar-picker .wizard-portrait,.hero-portrait-preview .wizard-portrait { font-size:20px; }
+.player-token .wizard-portrait { font-size:17px; }
+.journey-avatar .wizard-portrait,.return-avatar.wizard-portrait { font-size:33px; }
+.avatar-portrait.custom-portrait { background-repeat:no-repeat; }
+
+/* User-selected winter portrait: focus on the face without changing the source illustration. */
+.villain-portrait, .villain-board-marker .villain-portrait { background-size:190% auto; background-position:52% 7%; }

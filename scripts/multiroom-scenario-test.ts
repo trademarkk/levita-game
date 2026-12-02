@@ -86,8 +86,8 @@ async function main() {
   assert(stateB.boardCells[30]?.type === "treasure" && stateB.boardCells[30]?.rewardValue === 400, "room B keeps an independent template cell");
 
   const [playerA, playerB] = await Promise.all([
-    createRoomPlayer(viewerA, { displayName: "Игрок А", branch: "Команда А", avatarKey: "elsa" }),
-    createRoomPlayer(viewerB, { displayName: "Игрок Б", branch: "Команда Б", avatarKey: "anna" }),
+    createRoomPlayer(viewerA, { displayName: "Игрок А", branch: "Команда А", avatarKey: "krum" }),
+    createRoomPlayer(viewerB, { displayName: "Игрок Б", branch: "Команда Б", avatarKey: "hermione" }),
   ]);
   assert(playerA.roomSlug === first.slug && playerB.roomSlug === second.slug, "created players receive their own room's shared link");
   assert(/^\d{4}$/.test(playerA.pin) && /^\d{4}$/.test(playerB.pin), "players receive generated four-digit PINs");

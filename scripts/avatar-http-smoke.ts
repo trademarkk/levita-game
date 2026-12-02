@@ -47,7 +47,7 @@ async function main() {
   const b = await request("/api/rooms", "", { ...roomBody, roomName: "Другая тестовая комната" });
   assert.equal((await fetch(new URL(assetPath, base), { headers: { cookie: b.cookie } })).status, 404);
   assert.equal((await fetch(new URL(assetPath, base))).status, 401);
-  const forbidden = await fetch(new URL("/api/manager/player", base), { method: "POST", headers: { cookie: login.cookie, "content-type": "application/json" }, body: JSON.stringify({ displayName: "Нельзя", avatarKey: "ariel" }) });
+  const forbidden = await fetch(new URL("/api/manager/player", base), { method: "POST", headers: { cookie: login.cookie, "content-type": "application/json" }, body: JSON.stringify({ displayName: "Нельзя", avatarKey: "neville" }) });
   assert.equal(forbidden.status, 403);
   await request("/api/manager/board-cell", a.cookie, { action: "update", cellNumber: 31, type: "trap", title: "Настроено сегодня", description: "Это задание должно сохраниться после удаления игрока", taskAchievementTag: "review" });
   const beforeRemoval = await request("/api/manager/state", a.cookie);

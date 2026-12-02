@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
 import type { Transaction } from "@libsql/client";
-import { avatars } from "@/lib/avatars";
+import { avatars, getAvatar } from "@/lib/avatars";
 import { hashPin, randomToken, verifyPin } from "@/lib/crypto";
 import { applyDefaultRoomTemplate } from "@/lib/default-room-template";
 import { query, writeTransaction } from "@/lib/db";
@@ -95,7 +95,7 @@ export async function createRoom(input: CreateRoomInput) {
       args: [roomId, input.roomName.trim(), roomSlug, now],
     });
     await tx.execute({
-      sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, 'mickey', ?, ?, ?)",
+      sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, 'harry', ?, ?, ?)",
       args: [userId, input.ownerName.trim(), ownerPin.hash, ownerPin.salt, now],
     });
     await tx.execute({
@@ -105,7 +105,7 @@ export async function createRoom(input: CreateRoomInput) {
     await tx.execute({
       sql: `INSERT INTO seasons
         (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at, edition)
-        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'storybook')`,
+        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'hogwarts-winter')`,
       args: [seasonId, roomId, input.seasonName.trim(), startsAt.toISOString(), input.endsAt.toISOString(), finalPrize, input.giftBudget ?? 10000, now],
     });
     await tx.execute({
@@ -181,8 +181,8 @@ export async function createRoomPlayerWithAvatar(viewer: Viewer, input: CreatePl
       throw new HttpError(409, `В комнате уже достигнут лимит ${Number(room.max_players || 12)} участников.`);
     }
     const rawPin = await availableRoomPin(tx, viewer.roomId);
-    const occupiedAvatar = await tx.execute({ sql: "SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.room_id=? AND m.is_active=1 AND u.avatar_key=? LIMIT 1", args: [viewer.roomId, input.avatarKey] });
-    if (!image && occupiedAvatar.rows.length) throw new HttpError(409, "Этот герой уже выбран в комнате. Выберите свободного персонажа.");
+    const occupiedAvatar = await tx.execute({ sql: "SELECT u.avatar_key FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.room_id=? AND m.is_active=1 AND m.avatar_image_id IS NULL", args: [viewer.roomId] });
+    if (!image && occupiedAvatar.rows.some(row => getAvatar(String(row.avatar_key)).key === input.avatarKey)) throw new HttpError(409, "Этот герой уже выбран в комнате. Выберите свободного персонажа.");
     const avatarImageId = image ? randomUUID() : null;
     if (image) {
       await tx.execute({

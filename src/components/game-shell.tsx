@@ -281,9 +281,9 @@ export function GameShell({ initialState }: { initialState: GameState }) {
           <aside className="game-sidebar">
             <section className="sidebar-card villain-card">
               <VillainPortrait defeated={Boolean(state.season.villainDefeatedAt)}/>
-              <p className="eyebrow">Глава IV · Малефисента</p>
+              <p className="eyebrow">Глава IV · Волан-де-Морт</p>
               <h3>{state.season.villainDefeatedAt ? "Чары разрушены" : "Испытание героев"}</h3>
-              <p>{state.season.villainDefeatedAt ? "Малефисента повержена! Путь к замку открыт для всей команды." : `На карте злодей — Малефисента. Чтобы победить её, нужно набрать суммарную выручку ${(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽ за один день. После подтверждения руководителем проход откроется всем героям.`}</p>
+              <p>{state.season.villainDefeatedAt ? "Волан-де-Морт повержен! Путь к замку открыт для всей команды." : `На карте злодей — Волан-де-Морт. Чтобы победить его, нужно набрать суммарную выручку ${(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽ за один день. После подтверждения руководителем проход откроется всем героям.`}</p>
               {atVillain && <strong>Ты у барьера. Броски сохраняются до истечения их срока.</strong>}
             </section>
             <section className="sidebar-card player-action-card">
@@ -300,7 +300,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
                 <span>{diceOpen ? "Кубик вращается" : animating ? "Фишка движется" : me?.blocked ? "Сначала задание" : !seasonStarted ? "Ждём начала сезона" : state.season.status !== "active" ? "Сезон завершён" : atVillain ? "Ждём победы над злодеем" : "Бросить кубик"}</span>
               </button>
             </section>
-            {atVillain && <p className="sidebar-card">🔒 На клетке 34 сроки действия всех твоих бросков на паузе до победы над Малефисентой. Новые броски тоже не сгорают.</p>}
+            {atVillain && <p className="sidebar-card">🔒 На клетке 34 сроки действия всех твоих бросков на паузе до победы над Волан-де-Мортом. Новые броски тоже не сгорают.</p>}
             {state.myPendingTask && (
               <article className="sidebar-card sidebar-task-card">
                 <div className="task-icon"><LockKeyhole /></div>
@@ -317,7 +317,7 @@ export function GameShell({ initialState }: { initialState: GameState }) {
                       ))}
                     </div>
                   )}
-                  <small>{atVillain ? "После проверки задания пауза сохранится до победы над Малефисентой." : "После проверки руководителем бросок снова станет доступен."}</small>
+                  <small>{atVillain ? "После проверки задания пауза сохранится до победы над Волан-де-Мортом." : "После проверки руководителем бросок снова станет доступен."}</small>
                 </div>
               </article>
             )}
@@ -418,10 +418,10 @@ export function GameShell({ initialState }: { initialState: GameState }) {
 
       {tab === "rules" && (
         <section className="content-page rules-page">
-          <div className="page-heading"><p className="eyebrow">Как играть</p><h1>Правила игры «Через тернии к звёздам: Путь великих»</h1></div>
+          <div className="page-heading"><p className="eyebrow">Как играть</p><h1>Правила игры «LEViTA: книга о Гарри Поттере»</h1></div>
           <div className="rules-grid">
             <article><b>01</b><h2>Заработай бросок</h2><p>Продажа абонемента свыше 5 000 ₽ или подписки даёт каждому участнику продажи по одному броску. Ещё один — за тренировку с 12 и более участниками, и один за каждые 7 клиентов, оставшихся на второе занятие. Руководитель подтверждает результаты вручную. Все броски одинаковы, лимита нет.</p></article>
-            <article><b>✦</b><h2>Разрушьте чары вместе</h2><p>Между клетками 34 и 35 стоит барьер Малефисенты. До победы бросок доводит максимум до клетки 34, лишние шаги сгорают. На клетке 34 бросать нельзя. Командная цель за один день — {(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽. После подтверждения руководителем дорога открывается всем до конца сезона. На клетке 34 таймеры имеющихся и новых бросков стоят на паузе до победы над Малефисентой. До клетки 34 действует обычный срок.</p></article>
+            <article><b>✦</b><h2>Разрушьте чары вместе</h2><p>Между клетками 34 и 35 стоит барьер Волан-де-Морта. До победы бросок доводит максимум до клетки 34, лишние шаги сгорают. На клетке 34 бросать нельзя. Командная цель за один день — {(state.season.villainTarget || 100000).toLocaleString("ru-RU")} ₽. После подтверждения руководителем дорога открывается всем до конца сезона. На клетке 34 таймеры имеющихся и новых бросков стоят на паузе до победы над Волан-де-Мортом. До клетки 34 действует обычный срок.</p></article>
             <article><b>02</b><h2>Успей за 72 часа</h2><p>Неиспользованный бросок сгорает через 72 часа. При активном задании и ожидании на клетке 34 таймер останавливается, а новые броски продолжают копиться. После снятия всех блокировок отсчёт продолжается с сохранённого остатка.</p></article>
             <article><b>03</b><h2>Остановись на событии</h2><p>Срабатывает только клетка, на которой закончился ход. Переход через особую клетку ничего не запускает.</p></article>
             <article><b>04</b><h2>Доберись до 70</h2><p>Точное число не требуется. Сезон завершает игрок, который раньше остальных достигнет клетки 70. Финальный приз — {state.season.finalPrize}.</p></article>
@@ -439,8 +439,8 @@ export function GameShell({ initialState }: { initialState: GameState }) {
             <button className="icon-button" aria-label="Закрыть победу над злодеем" onClick={() => setSeenVillainVictory(state.season.villainDefeatedAt)}><X /></button>
             <MagicPortal open />
             <p className="eyebrow">Победа всех героев</p>
-            <h2 id="villain-victory-title">Чары Малефисенты разрушены!</h2>
-            <p>Вместе вы достигли дневной цели. Тернии расступились — дорога за клетку 34 открыта до конца сезона.</p>
+            <h2 id="villain-victory-title">Чары Волан-де-Морта разрушены!</h2>
+            <p>Вместе вы достигли дневной цели. Тёмные чары рассеялись — дорога за клетку 34 открыта до конца сезона.</p>
             <button className="primary-button" autoFocus onClick={() => setSeenVillainVictory(state.season.villainDefeatedAt)}>Продолжить путь к замку</button>
           </section>
         </div>

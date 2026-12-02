@@ -36,8 +36,8 @@ import { getManagerState } from "@/lib/manager";
 import { completeTask, getGameState, performRoll } from "@/lib/game";
 import { DELETE } from "@/app/api/manager/player/route";
 
-const owner: Viewer = { userId: "owner-user", membershipId: "owner", roomId: "a", displayName: "Артём", avatarKey: "mickey", branch: null, role: "owner" };
-const player: Viewer = { ...owner, userId: "player-user", membershipId: "player", role: "player", displayName: "Анна" };
+const owner: Viewer = { userId: "owner-user", membershipId: "owner", roomId: "a", displayName: "Артём", avatarKey: "snape", branch: null, role: "owner" };
+const player: Viewer = { ...owner, userId: "player-user", membershipId: "player", role: "player", displayName: "Гермиона" };
 let directory: string;
 beforeEach(async () => {
   directory = mkdtempSync(join(tmpdir(), "player-removal-"));
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await migrateAdventureSchema(state.client); await migrateAvatarSchema(state.client);
   await state.client.executeMultiple(`
     INSERT INTO rooms(id,name,slug,created_at) VALUES('a','Комната А','room-a','2026-01-01'),('b','Комната Б','room-b','2026-01-01');
-    INSERT INTO users VALUES('owner-user','Артём','mickey','hash','salt','today'),('player-user','Анна','anna','hash','salt','today'),('other-user','Ирина','ariel','hash','salt','today');
+    INSERT INTO users VALUES('owner-user','Артём','snape','hash','salt','today'),('player-user','Гермиона','hermione','hash','salt','today'),('other-user','Ирина','neville','hash','salt','today');
     INSERT INTO memberships(id,room_id,user_id,role,joined_at) VALUES('owner','a','owner-user','owner','today'),('player','a','player-user','player','today'),('other','b','other-user','player','today'),('same-user-other-room','b','player-user','player','today');
     INSERT INTO seasons(id,room_id,name,starts_at,ends_at,status,created_at,edition) VALUES('sa','a','Сезон','2020-01-01','2099-01-01','active','today','storybook'),('sb','b','Другой','2020-01-01','2099-01-01','active','today','storybook');
     INSERT INTO season_players VALUES('sp1','sa','player',20,'today'),('sp2','sa','owner',0,'today'),('sp3','sb','other',5,'today');

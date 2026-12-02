@@ -15,11 +15,11 @@ async function main(){
   const endsAt=new Date(Date.now()+86400000*30);
   const a=await createRoom({roomName:"Тест героев А",ownerName:"Руководитель А",ownerPin:"4567",seasonName:"Тест",endsAt,finalPrize:"Путешествие"});
   const b=await createRoom({roomName:"Тест героев Б",ownerName:"Руководитель Б",ownerPin:"4567",seasonName:"Тест",endsAt,finalPrize:"Подарок"});
-  const va={roomId:a.roomId,userId:a.userId,membershipId:a.membershipId,displayName:"А",avatarKey:"mickey",branch:null,role:"owner" as const};
+  const va={roomId:a.roomId,userId:a.userId,membershipId:a.membershipId,displayName:"А",avatarKey:"snape",branch:null,role:"owner" as const};
   const vb={...va,roomId:b.roomId,userId:b.userId,membershipId:b.membershipId};
-  const p=await createRoomPlayer(va,{displayName:"Эльза",avatarKey:"elsa"});
-  await assert.rejects(()=>createRoomPlayer(va,{displayName:"Дубликат",avatarKey:"elsa"}));
-  await createRoomPlayer(vb,{displayName:"Другая Эльза",avatarKey:"elsa"});
+  const p=await createRoomPlayer(va,{displayName:"Гарри Поттер",avatarKey:"krum"});
+  await assert.rejects(()=>createRoomPlayer(va,{displayName:"Дубликат",avatarKey:"krum"}));
+  await createRoomPlayer(vb,{displayName:"Другая Гарри Поттер",avatarKey:"krum"});
   const state=await getAdventureState(va);
   await awardRolls(va,[p.membershipId],"12 человек на тренировке","manual");
   const credits=await query("SELECT id FROM roll_credits WHERE membership_id=? AND source_type='manual'",[p.membershipId]);
@@ -47,7 +47,7 @@ async function main(){
   const villainEvents=await query("SELECT COUNT(*) AS n FROM game_events WHERE season_id=? AND type='villain_defeated'",[state.seasonId]);
   assert.equal(Number(villainEvents.rows[0].n),1);
   // Non-sales contributions never unlock sales titles or inflate sales totals.
-  const c=await createRoomPlayer(va,{displayName:"Анна",avatarKey:"anna"});
+  const c=await createRoomPlayer(va,{displayName:"Гермиона",avatarKey:"hermione"});
   const cu=await query("SELECT user_id FROM memberships WHERE id=?",[c.membershipId]);
   const vc={...va,userId:String(cu.rows[0].user_id),membershipId:c.membershipId,role:"player" as const};
   await awardRolls(va,[c.membershipId],"12 посетителей","manual");

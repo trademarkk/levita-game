@@ -28,7 +28,7 @@ export async function updateVillain(viewer: Viewer, action: "target" | "defeat",
     if(action === "defeat" && String(season.starts_at)>now)throw new HttpError(409,"Сезон ещё не начался.");
     if (action === "target") {
       if (!Number.isSafeInteger(target) || target! < 1) throw new HttpError(400, "Укажите положительную целую сумму.");
-      if (season.villain_defeated_at) throw new HttpError(409, "Малефисента уже побеждена.");
+      if (season.villain_defeated_at) throw new HttpError(409, "Волан-де-Морт уже побеждён.");
       await tx.execute({ sql: "UPDATE seasons SET villain_target=? WHERE id=?", args: [target!, String(season.id)] });
       return { changed: true, seasonId: String(season.id), target: target! };
     }
@@ -37,10 +37,10 @@ export async function updateVillain(viewer: Viewer, action: "target" | "defeat",
     await tx.execute({ sql: "UPDATE seasons SET villain_defeated_at=?, villain_defeated_by=? WHERE id=?", args: [now, viewer.membershipId, String(season.id)] });
     await syncRollCreditTimers(tx, String(season.id), now);
     await tx.execute({ sql: `INSERT INTO game_events (id,room_id,season_id,actor_membership_id,type,title,body,created_at)
-      VALUES (?,?,?,?, 'villain_defeated', 'Чары Малефисенты разрушены!', ?,?)`, args: [randomUUID(), viewer.roomId, String(season.id), viewer.membershipId, "Руководитель подтвердил дневную выручку. Дорога за клетку 34 открыта всем героям!", now] });
+      VALUES (?,?,?,?, 'villain_defeated', 'Чары Волан-де-Морта разрушены!', ?,?)`, args: [randomUUID(), viewer.roomId, String(season.id), viewer.membershipId, "Руководитель подтвердил дневную выручку. Дорога за клетку 34 открыта всем героям!", now] });
     return { changed: true, seasonId: String(season.id), target: Number(season.villain_target) };
   });
   if (action === "defeat" && result.changed) await sendGameNotification(viewer.roomId,
-    `✨🏰 **Чары Малефисенты разрушены!**\n\nГерои, руководитель подтвердил достижение дневной цели — **${result.target.toLocaleString("ru-RU")} ₽**.\n💜 Тернии расступаются: проход после клетки 34 открыт для каждого!\n💛 Замок ждёт вашу историю.`, `villain:${result.seasonId}`);
+    `✨🏰 **Чары Волан-де-Морта разрушены!**\n\nГерои, руководитель подтвердил достижение дневной цели — **${result.target.toLocaleString("ru-RU")} ₽**.\n💜 Тёмные чары рассеиваются: проход после клетки 34 открыт для каждого!\n💛 Замок ждёт вашу историю.`, `villain:${result.seasonId}`);
   return result;
 }

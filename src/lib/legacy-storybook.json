@@ -1,0 +1,613 @@
+{
+  "achievementCatalog": [
+    {
+      "key": "first-step",
+      "title": "Первый шаг",
+      "description": "Совершить первую зачтённую продажу в сезоне.",
+      "story": "Первый след появился на золотой тропе. История запомнила начало твоего пути.",
+      "symbol": "✦",
+      "kind": "sales",
+      "color": "#e8b13f",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "strong-week",
+      "title": "Сильная неделя",
+      "description": "Совершить 3 зачтённые продажи за любые 7 дней.",
+      "story": "Три ярких следа соединились в одну уверенную тропу. Команда чувствует твой ритм.",
+      "symbol": "🔥",
+      "kind": "rhythm",
+      "color": "#df7044",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "return-to-savanna",
+      "title": "Возвращение в королевство",
+      "description": "Совершить продажу после паузы в 14 дней.",
+      "story": "После долгой тишины твой шаг снова слышен в королевстве. Возвращение состоялось.",
+      "symbol": "☀",
+      "kind": "rhythm",
+      "color": "#df8d3d",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "always-moving",
+      "title": "Всегда в движении",
+      "description": "Провести 7 дней без сгоревших бросков и использовать хотя бы один бросок.",
+      "story": "Ни один шанс не потерян. Твой путь идёт в точном ритме золотого солнца.",
+      "symbol": "➶",
+      "kind": "rhythm",
+      "color": "#65a890",
+      "target": 7,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "fast-start",
+      "title": "Быстрый старт",
+      "description": "Совершить 3 зачтённые продажи за первые 7 суток сезона.",
+      "story": "Сезон только начался, а твой след уже сияет на тропе. Команда чувствует уверенный старт.",
+      "symbol": "⚡",
+      "kind": "sales",
+      "color": "#e2a52d",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "dawn-streak",
+      "title": "Серия рассветов",
+      "description": "Совершать минимум одну продажу 3 календарных дня подряд.",
+      "story": "Три рассвета подряд история встречала твой новый след. Так рождается настоящий ритм.",
+      "symbol": "🌅",
+      "kind": "rhythm",
+      "color": "#e47845",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "pride-rhythm",
+      "title": "Ритм героев",
+      "description": "Совершить продажи в 5 разных календарных дней сезона.",
+      "story": "Твой путь не вспышка, а устойчивый ритм. Пять дней стали пятью сильными главами.",
+      "symbol": "♫",
+      "kind": "rhythm",
+      "color": "#49a68f",
+      "target": 5,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "royal-week",
+      "title": "Королевская неделя",
+      "description": "Совершить 5 зачтённых продаж за любые последовательные 7 суток.",
+      "story": "Пять побед за одну неделю зажгли над тропой королевское золотое сияние.",
+      "symbol": "💛",
+      "kind": "sales",
+      "color": "#d8a51f",
+      "target": 5,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "no-losses",
+      "title": "Без потерь",
+      "description": "Использовать 10 бросков подряд, не допустив сгорания между ними.",
+      "story": "Ни один шанс не растворился в песках. Десять бросков превратились в безупречную серию.",
+      "symbol": "◉",
+      "kind": "rhythm",
+      "color": "#4d9f78",
+      "target": 10,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "just-in-time",
+      "title": "Точно в срок",
+      "description": "Использовать бросок, когда до его сгорания осталось не более 3 часов.",
+      "story": "Последние песчинки почти упали, но решающий шаг сделан точно в срок.",
+      "symbol": "⏳",
+      "kind": "rhythm",
+      "color": "#c7833b",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "treasure-seeker",
+      "title": "Искатель сокровищ",
+      "description": "Получить первое сокровище на карте в текущем сезоне.",
+      "story": "Первый сундук открылся, и золотой свет озарил твою дорогу.",
+      "symbol": "✦",
+      "kind": "treasure",
+      "color": "#e3ae32",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "savanna-collector",
+      "title": "Коллекционер королевства",
+      "description": "Получить 3 сокровища на карте за один сезон.",
+      "story": "Три сокровища собраны в одну коллекцию. Теперь о ней знает вся история.",
+      "symbol": "◆",
+      "kind": "treasure",
+      "color": "#c88d29",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "wind-master",
+      "title": "Повелитель ветра",
+      "description": "Дважды остановиться на клетке ускорения за сезон.",
+      "story": "Золотой ветер дважды подхватил тебя — теперь он узнаёт твой шаг.",
+      "symbol": "➶",
+      "kind": "adventure",
+      "color": "#58a99f",
+      "target": 2,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "unshakable",
+      "title": "Несгибаемый дух",
+      "description": "Трижды встретить препятствие и продолжить путь в том же сезоне.",
+      "story": "Камни замедляли путь, но не смогли остановить тебя. История признаёт твою стойкость.",
+      "symbol": "⬢",
+      "kind": "adventure",
+      "color": "#8d7563",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "mystery-explorer",
+      "title": "Исследователь тайн",
+      "description": "Узнать 3 интересных факта на клетках событий за сезон.",
+      "story": "Три тайны королевства доверились тебе и стали частью личной летописи.",
+      "symbol": "?",
+      "kind": "adventure",
+      "color": "#5da7bf",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "trial-conqueror",
+      "title": "Покоритель испытаний",
+      "description": "Выполнить 3 задания, подтверждённых руководителем.",
+      "story": "Три испытания завершены честно и уверенно. Перед тобой открывается новая тропа.",
+      "symbol": "✓",
+      "kind": "task",
+      "color": "#9567b1",
+      "target": 3,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "client-voice",
+      "title": "Голос клиента",
+      "description": "Выполнить подтверждённое задание с честным положительным отзывом клиента.",
+      "story": "Добрые слова клиента стали голосом, который услышала вся история.",
+      "symbol": "♥",
+      "kind": "task",
+      "color": "#d49b32",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "pride-face",
+      "title": "Лицо героев",
+      "description": "Выполнить подтверждённое задание с фотографией с клиентом.",
+      "story": "Тёплый кадр сохранил момент доверия — теперь он сияет в истории героев.",
+      "symbol": "◍",
+      "kind": "task",
+      "color": "#d5767f",
+      "target": 1,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "final-sprint",
+      "title": "Финальный рывок",
+      "description": "Продвинуться суммарно минимум на 12 клеток за 3 последовательных броска.",
+      "story": "Три броска слились в один мощный рывок. Пыль ещё не осела, а ты уже далеко впереди.",
+      "symbol": "➤",
+      "kind": "adventure",
+      "color": "#df7545",
+      "target": 12,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "pride-keeper",
+      "title": "Хранитель героев",
+      "description": "Совершить 5 зачтённых продаж за сезон.",
+      "story": "Пять побед укрепили команду. Теперь твой голос узнают далеко за пределами тропы.",
+      "symbol": "🦁",
+      "kind": "sales",
+      "color": "#d49b32",
+      "target": 5,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "savanna-scout",
+      "title": "Следопыт королевства",
+      "description": "Совершить 10 зачтённых продаж за сезон.",
+      "story": "Ты читаешь золотые тропы как открытую книгу и уверенно ведёшь путь вперёд.",
+      "symbol": "◈",
+      "kind": "sales",
+      "color": "#4c9a78",
+      "target": 10,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "golden-trail",
+      "title": "Золотой след",
+      "description": "Совершить 15 зачтённых продаж за сезон.",
+      "story": "За тобой остаётся сияющий след, который вдохновляет всех героев.",
+      "symbol": "✺",
+      "kind": "sales",
+      "color": "#d5aa31",
+      "target": 15,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "royal-strength",
+      "title": "Королевская сила",
+      "description": "Совершить 20 зачтённых продаж за сезон.",
+      "story": "Двадцать побед превратили уверенность в настоящую королевскую силу.",
+      "symbol": "♛",
+      "kind": "sales",
+      "color": "#9f6ac1",
+      "target": 20,
+      "cosmeticTier": 0
+    },
+    {
+      "key": "chapter-pride-trail",
+      "title": "Первая звезда Микки",
+      "description": "Достичь клетки 10.",
+      "story": "Глава 1 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#e3b44d",
+      "target": 10,
+      "cosmeticTier": 1
+    },
+    {
+      "key": "chapter-watering-place",
+      "title": "Хранитель фонарей Рапунцель",
+      "description": "Достичь клетки 20.",
+      "story": "Глава 2 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#b186db",
+      "target": 20,
+      "cosmeticTier": 2
+    },
+    {
+      "key": "chapter-heir-rock",
+      "title": "Зов океана Моаны",
+      "description": "Достичь клетки 30.",
+      "story": "Глава 3 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#46bccc",
+      "target": 30,
+      "cosmeticTier": 3
+    },
+    {
+      "key": "chapter-thorns",
+      "title": "Победитель тёмных чар",
+      "description": "Достичь клетки 40.",
+      "story": "Глава 4 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#a267c9",
+      "target": 40,
+      "cosmeticTier": 3
+    },
+    {
+      "key": "chapter-agrabah",
+      "title": "Чудо Аграбы",
+      "description": "Достичь клетки 50.",
+      "story": "Глава 5 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#e1a24f",
+      "target": 50,
+      "cosmeticTier": 3
+    },
+    {
+      "key": "chapter-ice",
+      "title": "Сияние Эльзы",
+      "description": "Достичь клетки 60.",
+      "story": "Глава 6 завершена. Волшебный артефакт пополняет твою коллекцию.",
+      "symbol": "✦",
+      "kind": "chapter",
+      "color": "#7eceeb",
+      "target": 60,
+      "cosmeticTier": 3
+    },
+    {
+      "key": "chapter-castle",
+      "title": "Легенда Замка Великих",
+      "description": "Достичь клетки 70.",
+      "story": "Все семь миров позади. Ключ от замка навсегда остаётся в коллекции этого сезона.",
+      "symbol": "♛",
+      "kind": "chapter",
+      "color": "#ecc86c",
+      "target": 70,
+      "cosmeticTier": 3
+    }
+  ],
+  "chapterDefinitions": [
+    {
+      "from": 1,
+      "to": 10,
+      "title": "Площадь Первой Звезды",
+      "shortTitle": "Глава I",
+      "color": "#e3b44d",
+      "marker": {
+        "x": 420,
+        "y": 890
+      }
+    },
+    {
+      "from": 11,
+      "to": 20,
+      "title": "Лес Заколдованных Фонарей",
+      "shortTitle": "Глава II",
+      "color": "#b186db",
+      "marker": {
+        "x": 1350,
+        "y": 757
+      }
+    },
+    {
+      "from": 21,
+      "to": 30,
+      "title": "Берег Зовущего Океана",
+      "shortTitle": "Глава III",
+      "color": "#46bccc",
+      "marker": {
+        "x": 420,
+        "y": 624
+      }
+    },
+    {
+      "from": 31,
+      "to": 40,
+      "title": "Долина Тёмных Чар",
+      "shortTitle": "Глава IV",
+      "color": "#a267c9",
+      "marker": {
+        "x": 1350,
+        "y": 491
+      }
+    },
+    {
+      "from": 41,
+      "to": 50,
+      "title": "Город Тысячи Чудес",
+      "shortTitle": "Глава V",
+      "color": "#e1a24f",
+      "marker": {
+        "x": 420,
+        "y": 358
+      }
+    },
+    {
+      "from": 51,
+      "to": 60,
+      "title": "Королевство Льда и Света",
+      "shortTitle": "Глава VI",
+      "color": "#7eceeb",
+      "marker": {
+        "x": 1350,
+        "y": 225
+      }
+    },
+    {
+      "from": 61,
+      "to": 70,
+      "title": "Замок Великих",
+      "shortTitle": "Глава VII",
+      "color": "#ecc86c",
+      "marker": {
+        "x": 420,
+        "y": 92
+      }
+    }
+  ],
+  "avatars": [
+    {
+      "key": "elsa",
+      "name": "Эльза",
+      "column": 0,
+      "row": 0,
+      "color": "#bc7728"
+    },
+    {
+      "key": "anna",
+      "name": "Анна",
+      "column": 1,
+      "row": 0,
+      "color": "#c58b46"
+    },
+    {
+      "key": "moana",
+      "name": "Моана",
+      "column": 2,
+      "row": 0,
+      "color": "#725039"
+    },
+    {
+      "key": "rapunzel",
+      "name": "Рапунцель",
+      "column": 3,
+      "row": 0,
+      "color": "#d7a247"
+    },
+    {
+      "key": "belle",
+      "name": "Белль",
+      "column": 0,
+      "row": 1,
+      "color": "#4e4a43"
+    },
+    {
+      "key": "ariel",
+      "name": "Ариэль",
+      "column": 1,
+      "row": 1,
+      "color": "#73513e"
+    },
+    {
+      "key": "mulan",
+      "name": "Мулан",
+      "column": 2,
+      "row": 1,
+      "color": "#777066"
+    },
+    {
+      "key": "jasmine",
+      "name": "Жасмин",
+      "column": 3,
+      "row": 1,
+      "color": "#a77c4b"
+    },
+    {
+      "key": "tiana",
+      "name": "Тиана",
+      "column": 0,
+      "row": 2,
+      "color": "#85837c"
+    },
+    {
+      "key": "merida",
+      "name": "Мерида",
+      "column": 1,
+      "row": 2,
+      "color": "#c66d25"
+    },
+    {
+      "key": "mirabel",
+      "name": "Мирабель",
+      "column": 2,
+      "row": 2,
+      "color": "#85613f"
+    },
+    {
+      "key": "raya",
+      "name": "Райя",
+      "column": 3,
+      "row": 2,
+      "color": "#6c5b4b"
+    },
+    {
+      "key": "minnie",
+      "name": "Минни Маус",
+      "column": 0,
+      "row": 3,
+      "color": "#bc7728"
+    },
+    {
+      "key": "tinkerbell",
+      "name": "Динь-Динь",
+      "column": 1,
+      "row": 3,
+      "color": "#c58b46"
+    },
+    {
+      "key": "judy",
+      "name": "Джуди Хопс",
+      "column": 2,
+      "row": 3,
+      "color": "#725039"
+    },
+    {
+      "key": "jessie",
+      "name": "Джесси",
+      "column": 3,
+      "row": 3,
+      "color": "#d7a247"
+    },
+    {
+      "key": "mickey",
+      "name": "Микки Маус",
+      "column": 0,
+      "row": 4,
+      "color": "#4e4a43"
+    },
+    {
+      "key": "aladdin",
+      "name": "Аладдин",
+      "column": 1,
+      "row": 4,
+      "color": "#73513e"
+    },
+    {
+      "key": "hercules",
+      "name": "Геркулес",
+      "column": 2,
+      "row": 4,
+      "color": "#777066"
+    },
+    {
+      "key": "simba",
+      "name": "Симба",
+      "column": 3,
+      "row": 4,
+      "color": "#a77c4b"
+    }
+  ],
+  "artifacts": [
+    {
+      "achievement": "chapter-pride-trail",
+      "name": "Первая звезда",
+      "symbol": "✦",
+      "color": "#e3b44d",
+      "at": 10,
+      "story": "Знак начала великой истории."
+    },
+    {
+      "achievement": "chapter-watering-place",
+      "name": "Фонарь мечты",
+      "symbol": "🏮",
+      "color": "#b186db",
+      "at": 20,
+      "story": "Свет, который помогает не сбиться с пути."
+    },
+    {
+      "achievement": "chapter-heir-rock",
+      "name": "Сердце океана",
+      "symbol": "🐚",
+      "color": "#46bccc",
+      "at": 30,
+      "story": "Память о смелости перед неизвестным."
+    },
+    {
+      "achievement": "chapter-thorns",
+      "name": "Осколок чар",
+      "symbol": "💎",
+      "color": "#a267c9",
+      "at": 40,
+      "story": "Даже тёмная долина осталась позади."
+    },
+    {
+      "achievement": "chapter-agrabah",
+      "name": "Лампа чудес",
+      "symbol": "🪔",
+      "color": "#e1a24f",
+      "at": 50,
+      "story": "Сокровище города тысячи историй."
+    },
+    {
+      "achievement": "chapter-ice",
+      "name": "Ледяная звезда",
+      "symbol": "❄",
+      "color": "#7eceeb",
+      "at": 60,
+      "story": "Холодный кристалл с тёплым светом внутри."
+    },
+    {
+      "achievement": "chapter-castle",
+      "name": "Ключ от замка",
+      "symbol": "🗝",
+      "color": "#ecc86c",
+      "at": 70,
+      "story": "Последняя страница стала началом легенды."
+    }
+  ]
+}

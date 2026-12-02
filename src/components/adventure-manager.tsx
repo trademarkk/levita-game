@@ -41,7 +41,7 @@ export function AdventureManager() {
 
   return <section className="manager-card player-access-card adventure-manager">
     <VillainPortrait defeated={Boolean(data?.defeatedAt)} />
-    <p className="eyebrow">Общая история героев</p><h2>Чары Малефисенты</h2>
+    <p className="eyebrow">Общая история героев</p><h2>Чары Волан-де-Морта</h2>
     <p>После клетки 34 дорога закрыта. Когда команда достигнет цели по выручке за один день, подтвердите победу: проход откроется всей комнате.</p>
     <label htmlFor="villain-target">Цель за один день, ₽</label>
     <input id="villain-target" type="number" min={1} max={100000000} value={target} onChange={event => setTarget(Number(event.target.value))} disabled={busy || Boolean(data?.defeatedAt)} />
@@ -49,7 +49,7 @@ export function AdventureManager() {
       <button className="outline-button" disabled={busy || !data || Boolean(data.defeatedAt)} onClick={() => void submit("target")}>Сохранить цель</button>
       <button className="primary-button" disabled={busy || !data || Boolean(data.defeatedAt)} onClick={() => {
         if (window.confirm("Подтверждаете достижение дневной выручки " + data?.target.toLocaleString("ru-RU") + " ₽? Проход откроется всем героям до конца сезона.")) void submit("defeat");
-      }}>{data?.defeatedAt ? "Малефисента побеждена — путь открыт" : "Подтвердить победу над Малефисентой"}</button>
+      }}>{data?.defeatedAt ? "Волан-де-Морт побеждён — путь открыт" : "Подтвердить победу над Волан-де-Мортом"}</button>
     </div>
     {message && <p role="status">{message}</p>}
   </section>;

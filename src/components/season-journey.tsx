@@ -11,7 +11,7 @@ import type { GameState } from "@/lib/types";
 function rollDeadline(expiresAt: string | null, paused: boolean, now: number, atVillain: boolean, remainingMs?: number | null) {
   if (paused || !expiresAt) {
     const saved = remainingMs == null ? "" : ` · сохранено ${Math.floor(remainingMs / 3_600_000)} ч ${Math.floor(remainingMs % 3_600_000 / 60_000)} мин`;
-    return (atVillain ? "Пауза до победы над Малефисентой" : "Пауза до выполнения задания") + saved;
+    return (atVillain ? "Пауза до победы над Волан-де-Мортом" : "Пауза до выполнения задания") + saved;
   }
   const remaining = new Date(expiresAt).getTime() - now;
   if (remaining <= 0) return "Срок истекает";
@@ -93,7 +93,7 @@ export function SeasonJourney({ state, now }: { state: GameState; now: number })
       </div>
 
       <section className="journey-panel artifact-collection">
-        <p className="eyebrow">Память о семи мирах</p><h2>Коллекция артефактов</h2>
+        <p className="eyebrow">Семь глав зимнего Хогвартса</p><h2>Коллекция артефактов</h2>
         <p>Открываются вместе с титулом главы. Украшают твою историю, но не дают преимущества или денежных наград.</p>
         <div className="artifact-grid">{artifacts.map((artifact,index) => {
           const unlocked = state.myJourney.achievements.some(a => a.key === artifact.achievement && a.unlocked);

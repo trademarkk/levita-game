@@ -9,7 +9,7 @@ import type { GameState } from "@/lib/types";
 const players: GameState["players"] = [
   {
     membershipId: "viewer",
-    displayName: "Анна",
+    displayName: "Гермиона",
     avatarKey: "lioness-sun",
     role: "player",
     position: 0,

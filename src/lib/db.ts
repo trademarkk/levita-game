@@ -316,19 +316,19 @@ async function seedInitialRoom(client: Client) {
     await tx.batch([
       {
         sql: "INSERT INTO users (id, display_name, avatar_key, pin_hash, pin_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        args: [ownerId, process.env.OWNER_NAME || "Владелец", "mickey", ownerPinHash.hash, ownerPinHash.salt, now.toISOString()],
+        args: [ownerId, process.env.OWNER_NAME || "Владелец", "harry", ownerPinHash.hash, ownerPinHash.salt, now.toISOString()],
       },
       {
         sql: "INSERT INTO rooms (id, name, slug, max_players, created_at) VALUES (?, ?, ?, 20, ?)",
-        args: [roomId, "Через тернии к звёздам: Путь великих", "storybook", now.toISOString()],
+        args: [roomId, "LEViTA: книга о Гарри Поттере", "storybook", now.toISOString()],
       },
       {
         sql: "INSERT INTO memberships (id, room_id, user_id, role, branch, joined_at) VALUES (?, ?, ?, 'owner', NULL, ?)",
         args: [membershipId, roomId, ownerId, now.toISOString()],
       },
       {
-        sql: "INSERT INTO seasons (id, room_id, name, starts_at, ends_at, status, final_prize_amount, final_prize, gift_budget, created_at, edition) VALUES (?, ?, ?, ?, ?, 'active', 10000, '10 000 ₽', 10000, ?, 'storybook')",
-        args: [seasonId, roomId, "Первый сезон", now.toISOString(), end.toISOString(), now.toISOString()],
+        sql: "INSERT INTO seasons (id, room_id, name, starts_at, ends_at, status, final_prize_amount, final_prize, gift_budget, created_at, edition) VALUES (?, ?, ?, ?, ?, 'active', 10000, '10 000 ₽', 10000, ?, 'hogwarts-winter')",
+        args: [seasonId, roomId, "LEViTA: книга о Гарри Поттере", now.toISOString(), end.toISOString(), now.toISOString()],
       },
       {
         sql: "INSERT INTO season_players (id, season_id, membership_id, position, joined_at) VALUES (?, ?, ?, 0, ?)",

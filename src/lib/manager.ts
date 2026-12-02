@@ -1,3 +1,4 @@
+import { getAvatar } from "@/lib/avatars";
 import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
@@ -57,9 +58,9 @@ export async function getManagerState(viewer: Viewer) {
        JOIN memberships m ON m.id = rg.membership_id
        JOIN users u ON u.id = m.user_id
        JOIN seasons s ON s.id = rg.season_id
-       WHERE rg.season_id = ?
+       WHERE m.room_id = ?
        ORDER BY CASE rg.status WHEN 'pending' THEN 0 ELSE 1 END, rg.granted_at DESC`,
-      [seasonId],
+      [viewer.roomId],
     ),
     query(
       `SELECT s.id AS season_id, s.name AS season_name, s.winner_membership_id,
@@ -67,9 +68,9 @@ export async function getManagerState(viewer: Viewer) {
        FROM seasons s
        JOIN memberships m ON m.id = s.winner_membership_id
        JOIN users u ON u.id = m.user_id
-       WHERE s.id = ? AND s.final_prize_status IS NOT NULL
+       WHERE s.room_id = ? AND s.final_prize_status IS NOT NULL
        ORDER BY s.completed_at DESC`,
-      [seasonId],
+      [viewer.roomId],
     ),
     query(
       `SELECT rc.id, rc.membership_id, rc.reason, rc.awarded_at, rc.expires_at, rc.paused_at,
@@ -112,11 +113,17 @@ export async function getManagerState(viewer: Viewer) {
     ),
   ]);
 
+  const [archivedSeasons, archivedPlayers] = await Promise.all([
+    query("SELECT id,name,starts_at,completed_at,status,edition FROM seasons WHERE room_id=? AND id<>? AND status<>'active' ORDER BY created_at DESC", [viewer.roomId, seasonId]),
+    query(`SELECT sp.season_id,u.display_name,u.avatar_key,sp.position FROM season_players sp
+      JOIN seasons se ON se.id=sp.season_id JOIN memberships m ON m.id=sp.membership_id JOIN users u ON u.id=m.user_id
+      WHERE se.room_id=? AND se.id<>? AND se.status<>'active' ORDER BY sp.position DESC,u.display_name`, [viewer.roomId,seasonId]),
+  ]);
   const map = (rows: typeof members.rows) => rows.map((row) => Object.fromEntries(Object.entries(row)));
   return {
     room: Object.fromEntries(Object.entries(room)),
     season: Object.fromEntries(Object.entries(season)),
-    members: map(members.rows),
+    members: map(members.rows).map((member): Record<string, unknown> => ({ ...member, avatar_key: member.avatar_image_id ? member.avatar_key : getAvatar(String(member.avatar_key)).key })),
     tasks: map(tasks.rows),
     rewards: map(rewards.rows),
     finalPrizes: map(finalPrizes.rows),
@@ -125,6 +132,7 @@ export async function getManagerState(viewer: Viewer) {
     catalog: map(catalog.rows),
     invites: map(invites.rows),
     boardCells,
+    archivedSeasons: archivedSeasons.rows.map(season => ({ ...season, players: archivedPlayers.rows.filter(player => player.season_id === season.id) })),
   };
 }
 
@@ -351,7 +359,7 @@ export async function createNextSeason(viewer: Viewer, name: string, endsAt: Dat
     await tx.execute({
       sql: `INSERT INTO seasons
         (id, room_id, name, starts_at, ends_at, status, final_prize, gift_budget, created_at, edition)
-        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'storybook')`,
+        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, 'hogwarts-winter')`,
       args: [seasonId, viewer.roomId, name, startsAt.toISOString(), endsAt.toISOString(), prize, giftBudget, now],
     });
     const players = await tx.execute({

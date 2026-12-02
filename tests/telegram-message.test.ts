@@ -3,7 +3,7 @@ import { splitTelegramMessage, toTelegramHtml } from "@/lib/telegram-message";
 
 describe("Telegram message formatting", () => {
   it("converts shared bold markup to Telegram HTML", () => {
-    expect(toTelegramHtml("💛 **Анна** — клетка **44**")).toBe("💛 <b>Анна</b> — клетка <b>44</b>");
+    expect(toTelegramHtml("💛 **Гермиона** — клетка **44**")).toBe("💛 <b>Гермиона</b> — клетка <b>44</b>");
   });
 
   it("escapes user-controlled HTML characters", () => {

@@ -3,8 +3,10 @@ import "server-only";
 import { sendMaxMessage } from "@/lib/max";
 import { sendTelegramMessage } from "@/lib/telegram";
 import { query } from "@/lib/db";
+import { WINTER_TITLE } from "@/lib/winter-theme";
 
 export async function sendGameNotification(roomId: string, text: string, eventKey: string) {
+  const themedText = text.includes(WINTER_TITLE) ? text : `❄️ **${WINTER_TITLE}**\n\n${text}`;
   const result = await query(
     `SELECT max_bot_token, max_chat_id, telegram_bot_token, telegram_chat_id
      FROM rooms WHERE id = ? LIMIT 1`,
@@ -20,8 +22,8 @@ export async function sendGameNotification(roomId: string, text: string, eventKe
     chatId: room?.telegram_chat_id == null ? null : String(room.telegram_chat_id),
   };
   const [maxResult, telegramResult] = await Promise.allSettled([
-    sendMaxMessage(roomId, text, eventKey, maxCredentials),
-    sendTelegramMessage(roomId, text, eventKey, telegramCredentials),
+    sendMaxMessage(roomId, themedText, eventKey, maxCredentials),
+    sendTelegramMessage(roomId, themedText, eventKey, telegramCredentials),
   ]);
 
   const max = maxResult.status === "fulfilled" ? maxResult.value : { status: "failed" as const };

@@ -77,7 +77,7 @@ async function expireSeasonIfNeeded(roomId: string) {
         randomUUID(),
         roomId,
         String(season.id),
-        "Солнце сезона зашло",
+        "Закрыта зимняя книга сезона",
         "Дата окончания наступила, но никто не достиг финиша. Финальный приз не разыгран.",
         now,
       ],
@@ -412,7 +412,7 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     if (!player) throw new HttpError(403, "Наблюдатель не может бросать кубик.");
     const startPosition = Number(player.position);
     const defeated = Boolean(season.villain_defeated_at);
-    if (!defeated && startPosition >= VILLAIN_STOP) throw new HttpError(409, "Малефисента закрыла дорогу. Ждём подтверждения победы руководителем.");
+    if (!defeated && startPosition >= VILLAIN_STOP) throw new HttpError(409, "Волан-де-Морт закрыл дорогу. Ждём подтверждения победы руководителем.");
     const basePosition = capAtVillain(calculateBasePosition(startPosition, diceValue), defeated);
     const cell = await loadRoomBoardCell(tx, viewer.roomId, basePosition);
     const finalPosition = capAtVillain(calculateFinalPosition(basePosition, cell), defeated);
@@ -533,11 +533,11 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
     const eventTitle = {
       normal: `${viewer.displayName} оставляет новый след`,
       treasure: `${viewer.displayName} находит сокровище`,
-      surprise: `${viewer.displayName} открывает тайну королевства`,
+      surprise: `${viewer.displayName} открывает тайну Хогвартса`,
       setback: `${viewer.displayName} встречает препятствие`,
       trap: `${viewer.displayName} принимает испытание`,
-      accelerate: `${viewer.displayName} ловит золотой ветер`,
-      finish: "Замок достигнут!",
+      accelerate: `${viewer.displayName} ловит попутный ветер Нимбуса`,
+      finish: "Новогодний пир начинается!",
     }[cell.type];
     await tx.execute({
       sql: `INSERT INTO game_events
@@ -611,8 +611,8 @@ export async function performRoll(viewer: Viewer, forcedDice?: number, requestId
   });
 
   const maxText = outcome.seasonCompleted
-    ? `🏆✨ **Победа сезона — ${viewer.displayName}!**\n\n👑 Клетка 70 достигнута раньше остальных.\n💛 Все герои встречают триумф у Замка!`
-    : `🎲 **${viewer.displayName} делает новый ход — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🧭", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n💛 Ещё один след появился на общей тропе.`;
+    ? `🏆✨ **Победа сезона — ${viewer.displayName}!**\n\n👑 Клетка 70 достигнута раньше остальных.\n💛 Хогвартс встречает победителя на новогоднем пиру!`
+    : `🎲 **${viewer.displayName} делает новый ход — выпало ${outcome.diceValue}!**\n${({ treasure: "🎁", surprise: "🔮", setback: "🪨", trap: "📜", accelerate: "🌬️", normal: "🧭", finish: "👑" } as const)[outcome.cellType]} Клетка **${outcome.basePosition}**. ${outcome.effectText}\n💛 Новая страница появилась в зимней книге Хогвартса.`;
   await sendGameNotification(viewer.roomId, maxText, `roll:${outcome.rollId}`);
   await Promise.all(outcome.unlockedAchievements.map((achievement) =>
     sendGameNotification(
@@ -684,7 +684,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
         viewer.roomId,
         String(season.id),
         viewer.membershipId,
-        "В королевстве появились новые шансы",
+        "В Хогвартсе появились новые шансы",
         `✨ ${viewer.displayName} открывает путь к новому ходу: ${awarded.map((item) => item.name).join(", ")}.`,
         JSON.stringify({ membershipIds: uniqueIds, reason }),
         now,
@@ -695,7 +695,7 @@ export async function awardRolls(viewer: Viewer, membershipIds: string[], reason
   const deliveries = await Promise.all(awarded.map((item) =>
     sendGameNotification(
       viewer.roomId,
-      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 На время задания и ожидания победы над Малефисентой на клетке 34 таймер бережно останавливается.\n\nПусть кубик приведёт к сокровищу ✨`,
+      `🎲💛 **${item.name}, история дарит тебе новый бросок!**\n\n⏳ Он доступен в течение **72 часов**.\n📜 На время задания и ожидания победы над Волан-де-Мортом на клетке 34 таймер бережно останавливается.\n\nПусть кубик приведёт к сокровищу ✨`,
       `credit:${item.id}`,
     ),
   ));
@@ -789,7 +789,7 @@ export async function completeTask(viewer: Viewer, assignmentId: string, proofNo
       newlyUnlocked: achievementResult.newlyUnlocked,
     };
   });
-  await sendGameNotification(viewer.roomId, `✅💛 **${result.name} проходит испытание!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n🌿 Таймеры продолжат движение, если путь открыт. На клетке 34 до победы над Малефисентой они остаются на паузе.`, `task:${assignmentId}:complete`);
+  await sendGameNotification(viewer.roomId, `✅💛 **${result.name} проходит испытание!**\n\n📜 Задание «${result.title}» подтверждено руководителем.\n🌿 Таймеры продолжат движение, если путь открыт. На клетке 34 до победы над Волан-де-Мортом они остаются на паузе.`, `task:${assignmentId}:complete`);
   await Promise.all(result.newlyUnlocked.map((achievement) =>
     sendGameNotification(
       viewer.roomId,

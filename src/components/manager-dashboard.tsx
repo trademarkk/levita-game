@@ -49,9 +49,10 @@ type ManagerState = {
   catalog: Raw[];
   invites: Raw[];
   boardCells: ManagedBoardCell[];
+  archivedSeasons?: Array<Raw & { players: Raw[] }>;
 };
 
-type ManagerTab = "players" | "board" | "tasks" | "rewards" | "access";
+type ManagerTab = "players" | "board" | "tasks" | "rewards" | "access" | "archive";
 
 function s(row: Raw, key: string) { return String(row[key] ?? ""); }
 function n(row: Raw, key: string) { return Number(row[key] ?? 0); }
@@ -94,7 +95,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   const [seasonDate, setSeasonDate] = useState(moscowDate(s(data.season, "ends_at")));
   const [seasonStart,setSeasonStart]=useState(moscowDate(s(data.season,"starts_at")));
   const [budgetDraft,setBudgetDraft]=useState(n(data.season,"gift_budget"));
-  const [newSeasonName, setNewSeasonName] = useState("Новый сезон");
+  const [newSeasonName, setNewSeasonName] = useState("LEViTA: книга о Гарри Поттере");
   const [finalPrize, setFinalPrize] = useState(
     s(data.season, "final_prize") || `${(n(data.season, "final_prize_amount") || 10000).toLocaleString("ru-RU")} ₽`,
   );
@@ -178,11 +179,11 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
   async function approveTask(assignmentId: string) {
     const proofNote = window.prompt("Комментарий к проверке (можно оставить пустым):", "Проверено руководителем") ?? "";
     const result = await post("/api/manager/task", { assignmentId, proofNote }, assignmentId);
-    if (result) setNotice("Задание принято. Если игрок ждёт на клетке 34, таймеры останутся на паузе до победы над Малефисентой.");
+    if (result) setNotice("Задание принято. Если игрок ждёт на клетке 34, таймеры останутся на паузе до победы над Волан-де-Мортом.");
   }
 
   async function restoreCredit(creditId: string, displayName: string) {
-    if (!window.confirm(`Восстановить сгоревший бросок игрока «${displayName}»? Он получит один бросок на 72 часа. На время задания или ожидания Малефисенты на клетке 34 таймер будет на паузе. Сообщения в чаты не отправляются.`)) return;
+    if (!window.confirm(`Восстановить сгоревший бросок игрока «${displayName}»? Он получит один бросок на 72 часа. На время задания или ожидания Волан-де-Морта на клетке 34 таймер будет на паузе. Сообщения в чаты не отправляются.`)) return;
     const result = await post("/api/manager/restore-roll", { creditId }, `restore-${creditId}`);
     if (result) {
       setData(current => ({ ...current, expiredCredits: current.expiredCredits?.map(credit => s(credit, "id") === creditId ? { ...credit, restored_at: result.restoredAt } : credit) }));
@@ -347,9 +348,18 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
         <button className={tab === "tasks" ? "active" : ""} onClick={() => setTab("tasks")}><LockKeyhole /> Задания <i>{data.tasks.length}</i></button>
         <button className={tab === "rewards" ? "active" : ""} onClick={() => setTab("rewards")}><Gift /> Подарки</button>
         <button className={tab === "access" ? "active" : ""} onClick={() => setTab("access")}><Link2 /> Доступ и сезон</button>
+        <button className={tab === "archive" ? "active" : ""} onClick={() => setTab("archive")}><CalendarDays /> Архив сезонов</button>
       </nav>
       {notice && <div className="manager-notice"><ShieldCheck /> {notice}<button onClick={() => setNotice("")}><X /></button></div>}
 
+      {tab === "archive" && <section className="season-archive manager-card">
+        <p className="eyebrow">История команды</p><h2>Архив сезонов</h2>
+        <p className="muted">Прежние результаты сохранены. Невыданные подарки доступны во вкладке «Подарки».</p>
+        {(data.archivedSeasons || []).length ? data.archivedSeasons!.map(season => <details key={s(season,"id")}>
+          <summary><b>{s(season,"name")}</b><span>{season.completed_at ? new Date(s(season,"completed_at")).toLocaleDateString("ru-RU",{timeZone:"Europe/Moscow"}) : "Завершён"}</span></summary>
+          <ol>{season.players.map((player,index) => <li key={index}><span>{s(player,"display_name")}</span><b>Клетка {n(player,"position")}</b></li>)}</ol>
+        </details>) : <p>Здесь появятся завершённые сезоны этой комнаты.</p>}
+      </section>}
       {tab === "players" && (
         <div className="manager-grid players-management">
           <AdventureManager />
@@ -388,7 +398,7 @@ export function ManagerDashboard({ viewer, initialState }: { viewer: Viewer; ini
             <div className="data-list">
               {data.credits.length ? data.credits.map((credit) => (
                 <article key={s(credit, "id")}>
-                  <div><b>{s(credit, "display_name")}</b><p>{s(credit, "reason")}</p><small>{credit.paused_at ? (credit.waiting_for_villain ? "Пауза — ждём победы над Малефисентой" : "Пауза — активно задание") : `до ${new Date(s(credit, "expires_at")).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`}</small></div>
+                  <div><b>{s(credit, "display_name")}</b><p>{s(credit, "reason")}</p><small>{credit.paused_at ? (credit.waiting_for_villain ? "Пауза — ждём победы над Волан-де-Мортом" : "Пауза — активно задание") : `до ${new Date(s(credit, "expires_at")).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`}</small></div>
                   <button className="danger-icon" title="Отменить ошибочное начисление" onClick={() => cancelCredit(s(credit, "id"))}><X /></button>
                 </article>
               )) : <div className="mini-empty">Нет ожидающих бросков</div>}

@@ -33,7 +33,7 @@ import { createRoomPlayerWithAvatar } from "@/lib/rooms";
 import { GET } from "@/app/api/avatars/[id]/route";
 import { POST } from "@/app/api/manager/player/route";
 
-const owner: Viewer = { userId: "owner-user", membershipId: "owner-member", roomId: "a", displayName: "Артём", avatarKey: "mickey", role: "owner", branch: null };
+const owner: Viewer = { userId: "owner-user", membershipId: "owner-member", roomId: "a", displayName: "Артём", avatarKey: "snape", role: "owner", branch: null };
 let image: { content: Buffer; sha256: string };
 let testDirectory: string;
 
@@ -52,7 +52,7 @@ beforeEach(async () => {
     CREATE TABLE game_events(id TEXT PRIMARY KEY,room_id TEXT,season_id TEXT,membership_id TEXT,actor_membership_id TEXT,type TEXT,title TEXT,body TEXT,created_at TEXT);
     INSERT INTO rooms VALUES('a','Комната А','room-a',20),('b','Комната Б','room-b',20);
     INSERT INTO seasons VALUES('season-a','a','active');`);
-  await state.client.execute({ sql: "INSERT INTO users VALUES('owner-user','Артём','mickey',?,?,?)", args: [pin.hash, pin.salt, new Date().toISOString()] });
+  await state.client.execute({ sql: "INSERT INTO users VALUES('owner-user','Артём','snape',?,?,?)", args: [pin.hash, pin.salt, new Date().toISOString()] });
   await state.client.execute("INSERT INTO memberships VALUES('owner-member','a','owner-user','owner',NULL,'today',1)");
   await migrateAvatarSchema(state.client);
   const content = await sharp({ create: { width: 512, height: 512, channels: 3, background: "gold" } }).webp().toBuffer();
@@ -73,10 +73,10 @@ describe("room avatars and player creation", () => {
   it("migrates repeatedly without changing existing accounts", async () => {
     await migrateAvatarSchema(state.client!);
     const row = (await state.client!.execute("SELECT u.avatar_key,m.avatar_image_id FROM users u JOIN memberships m ON m.user_id=u.id")).rows[0];
-    expect(row.avatar_key).toBe("mickey"); expect(row.avatar_image_id).toBeNull();
+    expect(row.avatar_key).toBe("snape"); expect(row.avatar_image_id).toBeNull();
   });
   it("stores the custom avatar atomically, creates PIN and starts at cell zero", async () => {
-    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Анна К.", avatarKey: "custom" }, image);
+    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Гермиона К.", avatarKey: "custom" }, image);
     const stored = await state.client!.execute({ sql: `SELECT ai.content,ai.room_id,u.pin_hash,u.pin_salt,sp.position FROM memberships m JOIN users u ON u.id=m.user_id
       JOIN avatar_images ai ON ai.id=m.avatar_image_id JOIN season_players sp ON sp.membership_id=m.id WHERE m.id=?`, args: [player.membershipId] });
     expect(stored.rows[0].room_id).toBe("a"); expect(stored.rows[0].position).toBe(0);
@@ -90,13 +90,13 @@ describe("room avatars and player creation", () => {
   it("allows multiple custom portraits while keeping built-in heroes unique", async () => {
     await createRoomPlayerWithAvatar(owner, { displayName: "Первый", avatarKey: "custom" }, image);
     await createRoomPlayerWithAvatar(owner, { displayName: "Второй", avatarKey: "custom" }, image);
-    await createRoomPlayerWithAvatar(owner, { displayName: "Третий", avatarKey: "ariel" });
-    await expect(createRoomPlayerWithAvatar(owner, { displayName: "Четвёртый", avatarKey: "ariel" })).rejects.toThrow("уже выбран");
+    await createRoomPlayerWithAvatar(owner, { displayName: "Третий", avatarKey: "neville" });
+    await expect(createRoomPlayerWithAvatar(owner, { displayName: "Четвёртый", avatarKey: "neville" })).rejects.toThrow("уже выбран");
     await expect(createRoomPlayerWithAvatar(owner, { displayName: "Пятый", avatarKey: "custom" })).rejects.toThrow("доступного");
     expect((await state.client!.execute("SELECT * FROM avatar_images")).rows).toHaveLength(2);
   });
   it("denies foreign-room access even with the correct ETag and denies logged-out reads", async () => {
-    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Анна", avatarKey: "custom" }, image);
+    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Гермиона", avatarKey: "custom" }, image);
     const id = await imageId(player.membershipId);
     state.viewer = { ...owner, roomId: "b" };
     expect((await read(id, '"image-hash"')).status).toBe(404);
@@ -105,12 +105,12 @@ describe("room avatars and player creation", () => {
   });
   it("rolls back both image and player when a later step fails", async () => {
     await state.client!.execute("CREATE TRIGGER fail_event BEFORE INSERT ON game_events BEGIN SELECT RAISE(ABORT,'test failure'); END");
-    await expect(createRoomPlayerWithAvatar(owner, { displayName: "Анна", avatarKey: "custom" }, image)).rejects.toThrow("test failure");
+    await expect(createRoomPlayerWithAvatar(owner, { displayName: "Гермиона", avatarKey: "custom" }, image)).rejects.toThrow("test failure");
     expect((await state.client!.execute("SELECT * FROM avatar_images")).rows).toHaveLength(0);
     expect((await state.client!.execute("SELECT * FROM users")).rows).toHaveLength(1);
   });
   it("cleans up images when a membership or its room is deleted", async () => {
-    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Анна", avatarKey: "custom" }, image);
+    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Гермиона", avatarKey: "custom" }, image);
     await state.client!.execute({ sql: "DELETE FROM memberships WHERE id=?", args: [player.membershipId] });
     expect((await state.client!.execute("SELECT * FROM avatar_images")).rows).toHaveLength(0);
     await createRoomPlayerWithAvatar(owner, { displayName: "Другой герой", avatarKey: "custom" }, image);
@@ -118,7 +118,7 @@ describe("room avatars and player creation", () => {
     expect((await state.client!.execute("SELECT * FROM avatar_images")).rows).toHaveLength(0);
   });
   it("deletes detached images, preserves them through season changes, and respects room capacity", async () => {
-    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Анна", avatarKey: "custom" }, image);
+    const player = await createRoomPlayerWithAvatar(owner, { displayName: "Гермиона", avatarKey: "custom" }, image);
     await state.client!.execute("UPDATE seasons SET status='completed'");
     expect((await read(await imageId(player.membershipId))).status).toBe(200);
     await state.client!.execute("UPDATE rooms SET max_players=2 WHERE id='a'");
@@ -133,7 +133,7 @@ describe("room avatars and player creation", () => {
     const response = await POST(new Request("http://localhost/api/manager/player", { method: "POST", body: form, headers: { origin: "http://localhost" } }));
     expect(response.status).toBe(200);
     const payload = await response.json(); expect(payload.roomUrl).toBe("http://localhost/room/room-a");
-    const jsonResponse = await POST(new Request("http://localhost/api/manager/player", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: "Герой", avatarKey: "anna" }) }));
+    const jsonResponse = await POST(new Request("http://localhost/api/manager/player", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: "Герой", avatarKey: "hermione" }) }));
     expect(jsonResponse.status).toBe(200);
     state.viewer = { ...owner, role: "player" };
     expect((await POST(new Request("http://localhost/api/manager/player", { method: "POST", body: form }))).status).toBe(403);

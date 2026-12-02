@@ -1,4 +1,7 @@
 import { getAvatar } from "@/lib/avatars";
+import { Zap, BookOpen, Dice5, Heart, MoonStar, Sprout, Gem, WandSparkles, Sparkles, Feather, Trophy, Snowflake, Flame, Star, Cat, Sun, FlaskConical, Lamp, Gift, HandHeart } from "lucide-react";
+
+const emblems = [Zap, BookOpen, Dice5, Heart, MoonStar, Sprout, Gem, WandSparkles, Sparkles, Feather, Trophy, Snowflake, Flame, Star, Cat, Sun, FlaskConical, Lamp, Gift, HandHeart];
 
 export function AvatarPortrait({
   avatarKey,
@@ -12,20 +15,20 @@ export function AvatarPortrait({
   title?: string;
 }) {
   const avatar = getAvatar(avatarKey);
-  const x = avatar.column === 0 ? 0 : (avatar.column / 3) * 100;
-  const y = avatar.row === 0 ? 0 : (avatar.row / 4) * 100;
+  const Emblem = emblems[avatar.row * 4 + avatar.column];
+  const initials = avatar.name.split(" ").map(word => word[0]).slice(0, 2).join("");
   return (
     <span
-      className={`avatar-portrait ${className}`.trim()}
+      className={`avatar-portrait ${avatarUrl ? "custom-portrait" : "wizard-portrait"} ${className}`.trim()}
       style={{
         "--avatar-color": avatar.color,
-        "--avatar-x": avatarUrl ? "50%" : `${x}%`,
-        "--avatar-y": avatarUrl ? "50%" : `${y}%`,
-        ...(avatarUrl ? { backgroundImage: `url("${avatarUrl}")`, backgroundSize: "cover" } : {}),
+        ...(avatarUrl ? { backgroundImage: `url("${avatarUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
       } as React.CSSProperties}
       role="img"
       aria-label={title || (avatarUrl ? "Аватар игрока" : avatar.name)}
       title={title || (avatarUrl ? "Аватар игрока" : avatar.name)}
-    />
+    >
+      {!avatarUrl && <><Emblem aria-hidden="true" className="wizard-emblem" strokeWidth={1.6} /><span className="wizard-initials" aria-hidden="true">{initials}</span></>}
+    </span>
   );
 }

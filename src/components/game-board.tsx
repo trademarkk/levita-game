@@ -68,7 +68,7 @@ export function GameBoard({
     <div className="board-frame">
       {/* Generated specifically for this game; logical cells stay in a precise SVG layer above it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="board-art" src="/assets/disney-worlds-board.png" alt="Семь волшебных миров — Через тернии к звёздам: Путь великих" />
+      <img className="board-art" src="/assets/hogwarts-winter-board.webp" alt="Зимний Хогвартс — LEViTA: книга о Гарри Поттере" />
       <svg className="board-cells" viewBox="0 0 1792 1024" aria-label="Игровая дорожка из 70 клеток">
         <polyline className="board-route-shadow" points={path} />
         <polyline className="board-route" points={path} />
@@ -106,7 +106,7 @@ export function GameBoard({
       <div className="board-tokens" aria-label="Позиции игроков">
         <div className="villain-board-marker" style={{ left: `${villainGate.x}%`, top: `${villainGate.y}%` }}>
           <VillainPortrait defeated={villainDefeated} />
-          <small>{villainDefeated ? "Побеждена" : "Малефисента"}</small>
+          <small>{villainDefeated ? "Побеждён" : "Волан-де-Морт"}</small>
         </div>
         {tokensWithOffsets(players).map(({ player, dx, dy }) => {
           const shownPosition = player.membershipId === viewerId && animatedViewerPosition != null
@@ -133,7 +133,7 @@ export function GameBoard({
         })}
       </div>
       <div className="board-start">СТАРТ</div>
-      <div className="board-finish"><small>ФИНАЛ · 70</small>ЗАМОК ВЕЛИКИХ</div>
+      <div className="board-finish"><small>ФИНАЛ · 70</small>НОВОГОДНИЙ ПИР</div>
     </div>
   );
 }
